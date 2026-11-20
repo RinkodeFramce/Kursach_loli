@@ -107,6 +107,15 @@ public partial class MainWindow : Window
 
         ResetToTaskbar();
         InitTrayIcon();
+
+        // Восстанавливаем сохраненный скин
+        var activeSkin = SkinCatalogManager.Instance.ActiveSkin;
+        if (activeSkin != null && !activeSkin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
+        {
+            SpriteSheetManager.Instance.SetActiveSkin(activeSkin);
+            MenuCurrentSkin.Header = $"👗 Наряд: {activeSkin.Name}";
+        }
+
         _controller.Start();
     }
 
@@ -626,8 +635,19 @@ public partial class MainWindow : Window
     {
         if (skin == null) return;
 
+        // 1. Устанавливаем скин в менеджере спрайтов
+        SpriteSheetManager.Instance.SetActiveSkin(skin);
+
+        // 2. Уведомление
         ShowNotification("👗 Новый наряд!", $"Девочка надела: «{skin.Name}»! ✨");
+
+        // 3. Обновляем статус
+        MenuCurrentSkin.Header = $"👗 Наряд: {skin.Name}";
+
+        // 4. Сразу переключаем анимацию, чтобы персонаж на рабочем столе мгновенно сменил вид!
+        _controller.ChangeState(new SittingIdleState(_controller));
         _controller.PlayCustomAnimation("joy", $"Примерила наряд: {skin.Name}! ✨", 2);
+
         SpawnHeartsBurst();
     }
 

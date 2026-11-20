@@ -22,11 +22,38 @@ public class SpriteSheetManager
     public static SpriteSheetManager Instance => _instance ??= new SpriteSheetManager();
 
     private readonly Dictionary<string, AnimationClip> _clips = new(StringComparer.OrdinalIgnoreCase);
+    private SkinItem? _activeSkin;
+    private Dictionary<string, AnimationClip> _customClips = new(StringComparer.OrdinalIgnoreCase);
+
     public int CellWidth { get; private set; } = 65;
     public int CellHeight { get; private set; } = 54; // Обрезаем снизу лишнюю пустоту до уровня пола
     public int RawCellHeight { get; private set; } = 74;
 
     private bool _isLoaded = false;
+
+    public SkinItem? ActiveSkin => _activeSkin;
+
+    public void SetActiveSkin(SkinItem? skin)
+    {
+        _activeSkin = skin;
+        _customClips.Clear();
+
+        if (skin != null && !skin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (File.Exists(skin.FilePath))
+                {
+                    using var bmp = new System.Drawing.Bitmap(skin.FilePath);
+                    _customClips = SkinRenderer.GenerateSkinAnimationClips(bmp);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Ошибка генерации клипов скина: {ex.Message}");
+            }
+        }
+    }
 
     public void Load()
     {
@@ -144,8 +171,16 @@ public class SpriteSheetManager
     public AnimationClip? GetClip(string name)
     {
         if (!_isLoaded) Load();
+
+        if (_activeSkin != null && _customClips.TryGetValue(name, out var customClip))
+            return customClip;
+
         if (_clips.TryGetValue(name, out var clip))
             return clip;
+
+        if (_activeSkin != null && _customClips.TryGetValue("sit", out var fallbackSit))
+            return fallbackSit;
+
         return null;
     }
 

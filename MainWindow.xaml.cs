@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Forms = System.Windows.Forms;
 using Loli_doll.Core;
@@ -20,9 +21,19 @@ public partial class MainWindow : Window
     private double _shakeOffset = 0;
     private double _currentScale = 1.0;
     private const double BaseWidth = 195;
-    private const double BaseHeight = 185;
+    private const double BaseHeight = 230;
 
     private Forms.NotifyIcon? _notifyIcon;
+    private BitmapImage? _pixelHeartSource;
+
+    private Storyboard? _bubbleFloatStoryboard;
+    private Storyboard? _heartPulseStoryboard;
+
+    // Детектор поглаживания мышью
+    private DateTime _lastStrokeTime = DateTime.MinValue;
+    private double _lastStrokeX = 0;
+    private int _strokeDirection = 0;
+    private int _strokeCount = 0;
 
     // Win32 константы для полного скрытия из Alt+Tab и Win+Tab (Task View)
     private const int GWL_EXSTYLE = -20;
@@ -81,6 +92,15 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        try
+        {
+            _pixelHeartSource = new BitmapImage(new Uri("pack://application:,,,/Assets/pixel_heart.png"));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Не удалось загрузить pixel_heart.png: {ex.Message}");
+        }
+
         ResetToTaskbar();
         InitTrayIcon();
         _controller.Start();
@@ -124,6 +144,14 @@ public partial class MainWindow : Window
         var titleItem = new Forms.ToolStripMenuItem("🌸 Loli_doll") { Enabled = false };
         titleItem.Font = new System.Drawing.Font(titleItem.Font, System.Drawing.FontStyle.Bold);
         trayMenu.Items.Add(titleItem);
+        trayMenu.Items.Add(new Forms.ToolStripSeparator());
+
+        var petItem = new Forms.ToolStripMenuItem("❤️ Погладить", null, (s, ev) => _controller.Pet());
+        petItem.Font = new System.Drawing.Font(petItem.Font, System.Drawing.FontStyle.Bold);
+        trayMenu.Items.Add(petItem);
+
+        var wishTestItem = new Forms.ToolStripMenuItem("🌸 Проверить желание (Тест)", null, (s, ev) => _controller.TriggerWishForTest());
+        trayMenu.Items.Add(wishTestItem);
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
 
         var showHideItem = new Forms.ToolStripMenuItem("Показать / Скрыть", null, (s, ev) => ToggleVisibility());
@@ -216,6 +244,223 @@ public partial class MainWindow : Window
         AngerMarkImage.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    public void SetWishBubble(bool visible)
+    {
+        if (visible)
+        {
+            WishBubbleGrid.Visibility = Visibility.Visible;
+            StartWishAnimations();
+            _notifyIcon?.ShowBalloonTip(3000, "🌸 Loli_doll", "Она хочет, чтобы её погладили! ❤️", Forms.ToolTipIcon.Info);
+        }
+        else
+        {
+            WishBubbleGrid.Visibility = Visibility.Collapsed;
+            StopWishAnimations();
+        }
+        OnStateChanged(_controller.CurrentState);
+    }
+
+    private void StartWishAnimations()
+    {
+        if (_bubbleFloatStoryboard != null) return;
+
+        // Покачивание облачка вверх-вниз
+        var floatAnim = new DoubleAnimation
+        {
+            From = 0,
+            To = -6,
+            Duration = TimeSpan.FromSeconds(1.2),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        _bubbleFloatStoryboard = new Storyboard();
+        _bubbleFloatStoryboard.Children.Add(floatAnim);
+        Storyboard.SetTarget(floatAnim, WishBubbleGrid);
+        Storyboard.SetTargetProperty(floatAnim, new PropertyPath("(UIElement.RenderTransform).(TranslateTransform.Y)"));
+        _bubbleFloatStoryboard.Begin();
+
+        // Пульсация сердечка
+        var pulseX = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 1.25,
+            Duration = TimeSpan.FromSeconds(0.55),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        var pulseY = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 1.25,
+            Duration = TimeSpan.FromSeconds(0.55),
+            AutoReverse = true,
+            RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        _heartPulseStoryboard = new Storyboard();
+        _heartPulseStoryboard.Children.Add(pulseX);
+        _heartPulseStoryboard.Children.Add(pulseY);
+        Storyboard.SetTarget(pulseX, WishHeartImage);
+        Storyboard.SetTargetProperty(pulseX, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleX)"));
+        Storyboard.SetTarget(pulseY, WishHeartImage);
+        Storyboard.SetTargetProperty(pulseY, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleY)"));
+        _heartPulseStoryboard.Begin();
+    }
+
+    private void StopWishAnimations()
+    {
+        _bubbleFloatStoryboard?.Stop();
+        _bubbleFloatStoryboard = null;
+        _heartPulseStoryboard?.Stop();
+        _heartPulseStoryboard = null;
+    }
+
+    private void WishBubble_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        _controller.Pet();
+    }
+
+    private void MenuPet_Click(object sender, RoutedEventArgs e)
+    {
+        _controller.Pet();
+    }
+
+    private void MenuTestWish_Click(object sender, RoutedEventArgs e)
+    {
+        _controller.TriggerWishForTest();
+    }
+
+    private void PetImage_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed) return;
+
+        System.Windows.Point pt = e.GetPosition(PetImage);
+
+        // Область головы: Y от 55 до 125, X от 55 до 140
+        if (pt.Y >= 55 && pt.Y <= 125 && pt.X >= 55 && pt.X <= 140)
+        {
+            var now = DateTime.Now;
+            if ((now - _lastStrokeTime).TotalSeconds > 1.2)
+            {
+                _strokeCount = 0;
+            }
+
+            double dx = pt.X - _lastStrokeX;
+            if (Math.Abs(dx) > 10)
+            {
+                int newDir = (dx > 0) ? 1 : -1;
+                if (newDir != _strokeDirection && _strokeDirection != 0)
+                {
+                    _strokeCount++;
+                    _lastStrokeTime = now;
+
+                    // Легкая искра сердечка прямо под курсором при поглаживании
+                    SpawnSingleFloatingHeart(pt.X, 68 + pt.Y, scale: 0.8);
+
+                    if (_strokeCount >= 3)
+                    {
+                        _strokeCount = 0;
+                        _controller.Pet();
+                    }
+                }
+                _strokeDirection = newDir;
+                _lastStrokeX = pt.X;
+            }
+        }
+    }
+
+    public void SpawnHeartsBurst()
+    {
+        Random rnd = new Random();
+        for (int i = 0; i < 7; i++)
+        {
+            double startX = 97 + rnd.Next(-30, 30);
+            double startY = 120 + rnd.Next(-15, 15);
+            double delaySec = i * 0.08;
+            SpawnSingleFloatingHeart(startX, startY, scale: 0.9 + rnd.NextDouble() * 0.4, delaySec);
+        }
+    }
+
+    public void SpawnSingleFloatingHeart(double startX, double startY, double scale = 1.0, double delaySec = 0)
+    {
+        if (_pixelHeartSource == null) return;
+
+        System.Windows.Controls.Image heart = new System.Windows.Controls.Image
+        {
+            Width = 18 * scale,
+            Height = 15 * scale,
+            Source = _pixelHeartSource,
+            IsHitTestVisible = false,
+            Opacity = 1.0,
+            RenderTransformOrigin = new System.Windows.Point(0.5, 0.5)
+        };
+        RenderOptions.SetBitmapScalingMode(heart, BitmapScalingMode.NearestNeighbor);
+        RenderOptions.SetEdgeMode(heart, EdgeMode.Aliased);
+
+        TranslateTransform tt = new TranslateTransform(0, 0);
+        ScaleTransform st = new ScaleTransform(0.7, 0.7);
+        TransformGroup tg = new TransformGroup();
+        tg.Children.Add(st);
+        tg.Children.Add(tt);
+        heart.RenderTransform = tg;
+
+        Canvas.SetLeft(heart, startX - (heart.Width / 2.0));
+        Canvas.SetTop(heart, startY - (heart.Height / 2.0));
+        HeartsCanvas.Children.Add(heart);
+
+        Random rnd = new Random();
+        double targetY = -(45 + rnd.Next(20, 50));
+        double targetX = rnd.Next(-25, 25);
+
+        DoubleAnimation animY = new DoubleAnimation
+        {
+            From = 0,
+            To = targetY,
+            Duration = TimeSpan.FromSeconds(1.4),
+            BeginTime = TimeSpan.FromSeconds(delaySec),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        DoubleAnimation animX = new DoubleAnimation
+        {
+            From = 0,
+            To = targetX,
+            Duration = TimeSpan.FromSeconds(1.4),
+            BeginTime = TimeSpan.FromSeconds(delaySec),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+
+        DoubleAnimation animScale = new DoubleAnimation
+        {
+            From = 0.7,
+            To = 1.2,
+            Duration = TimeSpan.FromSeconds(0.4),
+            BeginTime = TimeSpan.FromSeconds(delaySec)
+        };
+
+        DoubleAnimation animFade = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 0.0,
+            Duration = TimeSpan.FromSeconds(0.6),
+            BeginTime = TimeSpan.FromSeconds(delaySec + 0.8)
+        };
+
+        animFade.Completed += (s, e) =>
+        {
+            HeartsCanvas.Children.Remove(heart);
+        };
+
+        tt.BeginAnimation(TranslateTransform.YProperty, animY);
+        tt.BeginAnimation(TranslateTransform.XProperty, animX);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
+        heart.BeginAnimation(UIElement.OpacityProperty, animFade);
+    }
+
     public void ApplyShake(double offset)
     {
         this.Left += ((offset * _currentScale) - _shakeOffset);
@@ -269,13 +514,15 @@ public partial class MainWindow : Window
 
     private void OnStateChanged(IPetState state)
     {
-        string statusText = $"🌸 Loli_doll\nСостояние: {state.Name}\nРазмер: {(int)(_currentScale * 100)}%\nЛКМ: Поднять\nКолесико: Изменить размер\nПКМ: Меню";
-        MenuStatus.Header = $"Состояние: {state.Name} (Размер: {(int)(_currentScale * 100)}%)";
+        string wishNote = _controller.IsWishing ? " [Хочет ласки! ❤️]" : "";
+        string statusText = $"🌸 Loli_doll\nСостояние: {state.Name}{wishNote}\nРазмер: {(int)(_currentScale * 100)}%\nЛКМ: Поднять\nКолесико: Изменить размер\nПКМ: Меню";
+        MenuStatus.Header = $"Состояние: {state.Name}{wishNote} (Размер: {(int)(_currentScale * 100)}%)";
         PetImage.ToolTip = statusText;
 
         if (_notifyIcon != null)
         {
-            _notifyIcon.Text = $"🌸 Loli_doll ({(int)(_currentScale * 100)}%)".Substring(0, Math.Min(63, $"🌸 Loli_doll ({(int)(_currentScale * 100)}%)".Length));
+            string notifyText = $"🌸 Loli_doll{wishNote} ({(int)(_currentScale * 100)}%)";
+            _notifyIcon.Text = notifyText.Substring(0, Math.Min(63, notifyText.Length));
         }
     }
 

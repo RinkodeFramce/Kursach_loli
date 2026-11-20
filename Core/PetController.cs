@@ -13,6 +13,11 @@ public class PetController
     private readonly DispatcherTimer _timer;
     private DateTime _lastTick;
 
+    // Таймер желаний (каждые 30-40 минут)
+    private static readonly Random _rnd = new();
+    private double _wishCountdown = 1800; // в секундах: 30-40 мин
+    private bool _isWishing = false;
+
     // Проигрыватель анимаций
     private AnimationClip? _currentClip;
     private int _currentFrame = 0;
@@ -23,6 +28,7 @@ public class PetController
     public event Action<IPetState>? StateChanged;
 
     public IPetState CurrentState => _currentState;
+    public bool IsWishing => _isWishing;
 
     public double WindowTop
     {
@@ -54,6 +60,7 @@ public class PetController
     {
         SpriteSheetManager.Instance.Load();
         _lastTick = DateTime.Now;
+        _wishCountdown = _rnd.Next(1800, 2400); // 30-40 минут
         _currentState.Enter();
         StateChanged?.Invoke(_currentState);
         _timer.Start();
@@ -96,6 +103,33 @@ public class PetController
         _view.SetAngerMark(visible);
     }
 
+    public void SetWishBubble(bool visible)
+    {
+        _view.SetWishBubble(visible);
+    }
+
+    public void TriggerWish()
+    {
+        _isWishing = true;
+        _view.SetWishBubble(true);
+        StateChanged?.Invoke(_currentState);
+    }
+
+    public void TriggerWishForTest()
+    {
+        TriggerWish();
+    }
+
+    public void Pet()
+    {
+        bool wasWishing = _isWishing;
+        _isWishing = false;
+        _wishCountdown = _rnd.Next(1800, 2400); // Снова через 30-40 минут
+        _view.SetWishBubble(false);
+        _view.SpawnHeartsBurst();
+        PlayCustomAnimation("love", wasWishing ? "Счастлива! (Погладили ❤️)" : "Мурчит ❤️", repeat: 1);
+    }
+
     public void ApplyShake(double offset)
     {
         _view.ApplyShake(offset);
@@ -103,6 +137,7 @@ public class PetController
 
     public void StartDragging()
     {
+        _view.SetWishBubble(false);
         ChangeState(new DraggingState(this));
     }
 
@@ -119,6 +154,7 @@ public class PetController
         {
             _view.WindowTop = floorY;
             ChangeState(new SittingIdleState(this));
+            if (_isWishing) _view.SetWishBubble(true);
         }
     }
 
@@ -127,6 +163,16 @@ public class PetController
         var now = DateTime.Now;
         var delta = (now - _lastTick).TotalSeconds;
         _lastTick = now;
+
+        // Таймер желаний (каждые 30-40 минут в состоянии покоя)
+        if (!_isWishing && _currentState is SittingIdleState)
+        {
+            _wishCountdown -= delta;
+            if (_wishCountdown <= 0)
+            {
+                TriggerWish();
+            }
+        }
 
         // Обновление кадров текущей анимации
         if (_currentClip != null && _currentClip.FrameCount > 0)

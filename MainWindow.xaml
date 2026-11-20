@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:Loli_doll"
         mc:Ignorable="d"
         Title="Loli_doll"
-        Width="195" Height="185"
+        Width="195" Height="230"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -23,8 +23,12 @@
             <MenuItem Header="🌸 Loli_doll" IsEnabled="False" FontWeight="Bold"/>
             <MenuItem x:Name="MenuStatus" Header="Состояние: Загрузка..." IsEnabled="False"/>
             <Separator/>
+            <MenuItem Header="❤️ Погладить" Click="MenuPet_Click" FontWeight="SemiBold"/>
+            <MenuItem Header="🌸 Проверить желание (Тест)" Click="MenuTestWish_Click"/>
+            <Separator/>
             <MenuItem Header="Анимации">
                 <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
+                <MenuItem Header="Любовь / Сердечки (Love)" Click="MenuPlayAnim_Click" Tag="love"/>
                 <MenuItem Header="Помахать ручкой (Wave)" Click="MenuPlayAnim_Click" Tag="wave"/>
                 <MenuItem Header="Танец (Dance)" Click="MenuPlayAnim_Click" Tag="dance"/>
                 <MenuItem Header="Покачивание (Happy Sway)" Click="MenuPlayAnim_Click" Tag="happysway"/>
@@ -49,7 +53,7 @@
     </Window.ContextMenu>
 
     <Grid x:Name="RootGrid"
-          Width="195" Height="185"
+          Width="195" Height="230"
           HorizontalAlignment="Center"
           VerticalAlignment="Bottom">
         <Grid.LayoutTransform>
@@ -65,18 +69,61 @@
                HorizontalAlignment="Center"
                VerticalAlignment="Bottom"
                Cursor="Hand"
+               MouseMove="PetImage_MouseMove"
                ToolTip="ЛКМ: Поднять | Колесико мыши: Изменить размер | ПКМ: Меню"/>
 
-        <!-- Значок злости (чистый пиксель-арт без белого фона) -->
+        <!-- Значок злости (чистый пиксель-арт без белого фона, на правом верхнем углу волос) -->
         <Image x:Name="AngerMarkImage"
                Width="24" Height="24"
-               Margin="105,85,0,0"
+               Margin="105,0,0,76"
                HorizontalAlignment="Left"
-               VerticalAlignment="Top"
+               VerticalAlignment="Bottom"
                Visibility="Collapsed"
                RenderOptions.BitmapScalingMode="NearestNeighbor"
                RenderOptions.EdgeMode="Aliased"
                IsHitTestVisible="False"
                Source="pack://application:,,,/Assets/anger_mark.png"/>
+
+        <!-- Облачко мыслей с сердечком (Желание: погладить) -->
+        <Grid x:Name="WishBubbleGrid"
+              Width="95" Height="82"
+              Margin="12,28,0,0"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              Visibility="Collapsed"
+              Cursor="Hand"
+              ToolTip="Она хочет, чтобы её погладили! (Кликните или погладьте курсором) ❤️"
+              MouseLeftButtonDown="WishBubble_MouseLeftButtonDown">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="BubbleTranslate" Y="0"/>
+            </Grid.RenderTransform>
+
+            <!-- Фон облачка мыслей (прозрачный фон, чистый контур) -->
+            <Image Source="pack://application:,,,/Assets/clean_bubble_raw.png"
+                   Stretch="Fill"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+
+            <!-- Пульсирующее пиксельное сердечко внутри облачка -->
+            <Image x:Name="WishHeartImage"
+                   Width="26" Height="22"
+                   Margin="0,0,16,14"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Stretch="Fill"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                   RenderOptions.EdgeMode="Aliased"
+                   Source="pack://application:,,,/Assets/pixel_heart.png">
+                <Image.RenderTransform>
+                    <ScaleTransform x:Name="HeartPulseScale" CenterX="13" CenterY="11" ScaleX="1.0" ScaleY="1.0"/>
+                </Image.RenderTransform>
+            </Image>
+        </Grid>
+
+        <!-- Canvas для парящих сердечек при поглаживании -->
+        <Canvas x:Name="HeartsCanvas"
+                Width="195" Height="230"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                IsHitTestVisible="False"/>
     </Grid>
 </Window>

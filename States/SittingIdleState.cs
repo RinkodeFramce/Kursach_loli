@@ -23,6 +23,10 @@ public class SittingIdleState : IPetState
     {
         _controller.SetAngerMark(false);
         _controller.PlayAnimation("sit", loop: true);
+        if (_controller.IsWishing)
+        {
+            _controller.SetWishBubble(true);
+        }
         _idleTimer = 0;
         _nextFlourishTime = _rnd.Next(15, 30);
     }

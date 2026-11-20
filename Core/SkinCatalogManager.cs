@@ -45,7 +45,61 @@ public class SkinCatalogManager
         _catalogJsonPath = Path.Combine(_skinsDir, "catalog.json");
         _activeSkinPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "active_skin.json");
 
+        EnsureDefaultSkinsExtracted();
         LoadCatalog();
+    }
+
+    private void EnsureDefaultSkinsExtracted()
+    {
+        try
+        {
+            Directory.CreateDirectory(_skinsDir);
+
+            // Если catalog.json нет на диске - извлекаем из встроенных ресурсов приложения
+            if (!File.Exists(_catalogJsonPath))
+            {
+                var uri = new Uri("pack://application:,,,/Assets/skins/catalog.json");
+                var streamInfo = System.Windows.Application.GetResourceStream(uri);
+                if (streamInfo != null)
+                {
+                    using var fs = File.Create(_catalogJsonPath);
+                    streamInfo.Stream.CopyTo(fs);
+                }
+            }
+
+            // Извлекаем все встроенные скины если их нет на диске
+            string[] defaultSkins = {
+                "loli_default.png", "miku.png", "rem.png", "anya.png", "nezuko.png", "hutao.png",
+                "chika.png", "zerotwo.png", "maid_pink.png", "neko_chan.png", "bunny_pastel.png",
+                "sakura_kimono.png", "strawberry_milk.png", "gothic_lolita.png", "alex.png", "steve.png",
+                "dream.png", "ender_girl.png", "creeper_girl.png", "diamond_knight.png", "panda_kigurumi.png",
+                "winter_cozy.png", "sleepy_cloud.png", "froggy_onesie.png", "angel_light.png",
+                "demon_succubus.png", "kitsune_fox.png", "forest_elf.png", "ice_princess.png", "cyber_neon.png"
+            };
+
+            foreach (var s in defaultSkins)
+            {
+                string targetPath = Path.Combine(_skinsDir, s);
+                if (!File.Exists(targetPath))
+                {
+                    try
+                    {
+                        var uri = new Uri($"pack://application:,,,/Assets/skins/{s}");
+                        var streamInfo = System.Windows.Application.GetResourceStream(uri);
+                        if (streamInfo != null)
+                        {
+                            using var fs = File.Create(targetPath);
+                            streamInfo.Stream.CopyTo(fs);
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка извлечения встроенных скинов: {ex.Message}");
+        }
     }
 
     public void LoadCatalog()

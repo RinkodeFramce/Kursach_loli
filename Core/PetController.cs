@@ -18,6 +18,10 @@ public class PetController
     private double _wishCountdown = 1800; // в секундах: 30-40 мин
     private bool _isWishing = false;
 
+    // Антиспам-таймеры
+    private DateTime _lastPetTime = DateTime.MinValue;
+    private DateTime _lastFeedTime = DateTime.MinValue;
+
     // Проигрыватель анимаций
     private AnimationClip? _currentClip;
     private int _currentFrame = 0;
@@ -98,6 +102,12 @@ public class PetController
 
     public void PlayCustomAnimation(string clipName, string displayName, int repeat = 1)
     {
+        if (!AffectionManager.Instance.IsAnimationUnlocked(clipName))
+        {
+            int req = AffectionManager.GetRequiredLevel(clipName);
+            _view.ShowNotification("🔒 Анимация заблокирована", $"Анимация откроется на {req} уровне дружбы ({AffectionManager.Instance.FriendshipTitle})!");
+            return;
+        }
         ChangeState(new CustomAnimationState(this, clipName, displayName, repeat));
     }
 
@@ -130,18 +140,33 @@ public class PetController
 
     public void Pet()
     {
+        var now = DateTime.Now;
+        if ((now - _lastPetTime).TotalSeconds < 2.0)
+        {
+            return; // Защита от спама кликов
+        }
+        _lastPetTime = now;
+
         bool wasWishing = _isWishing;
         _isWishing = false;
         _wishCountdown = _rnd.Next(1800, 2400); // Снова через 30-40 минут
         _view.SetWishBubble(false);
         _view.SpawnHeartsBurst();
-        AffectionManager.Instance.AddPetting();
-        PlayCustomAnimation("love", wasWishing ? "Счастлива! (Погладили ❤️)" : "Мурчит ❤️", repeat: 1);
+        AffectionManager.Instance.AddPetting(isFulfillingWish: wasWishing);
+        PlayCustomAnimation("love", wasWishing ? "Счастлива! (Исполнили желание ❤️)" : "Мурчит от ласки ❤️", repeat: 1);
     }
 
     public void Feed(string foodType)
     {
         WakeUp();
+        var now = DateTime.Now;
+        if ((now - _lastFeedTime).TotalSeconds < 2.5)
+        {
+            _view.ShowNotification("🌸 Сыта", "Она еще кушает предыдущее угощение!");
+            return;
+        }
+        _lastFeedTime = now;
+
         string foodTitle = foodType switch
         {
             "apple" => "яблоко 🍎",
@@ -251,14 +276,21 @@ public class PetController
         {
             if (AudioMonitor.Instance.IsMusicPlaying)
             {
-                // Пританцовываем под играющую музыку
-                if (_currentClip?.Name != "dance" && _currentClip?.Name != "happysway")
+                // Пританцовываем под играющую музыку в зависимости от уровня дружбы
+                int lvl = AffectionManager.Instance.Level;
+                string musicAnim = lvl switch
                 {
-                    string vibe = (_rnd.Next(2) == 0) ? "happysway" : "dance";
-                    PlayAnimation(vibe, loop: true);
+                    >= 3 => (_rnd.Next(2) == 0) ? "dance" : "happysway",
+                    >= 2 => "happysway",
+                    _ => "nod" // На 1 уровне просто скромно кивает в такт музыке
+                };
+
+                if (_currentClip?.Name != musicAnim && _currentClip?.Name != "dance" && _currentClip?.Name != "happysway" && _currentClip?.Name != "nod")
+                {
+                    PlayAnimation(musicAnim, loop: true);
                 }
             }
-            else if (_currentClip?.Name == "dance" || _currentClip?.Name == "happysway")
+            else if (_currentClip?.Name == "dance" || _currentClip?.Name == "happysway" || _currentClip?.Name == "nod")
             {
                 // Музыка остановилась - возвращаемся к обычному сидению
                 PlayAnimation("sit", loop: true);
@@ -269,10 +301,17 @@ public class PetController
         TypingMonitor.Instance.Update();
         if (TypingMonitor.Instance.IsEnabled && _currentState is SittingIdleState && !_isWishing)
         {
-            if (TypingMonitor.Instance.IsTypingFast && _currentClip?.Name != "cheer" && _currentClip?.Name != "clap")
+            if (TypingMonitor.Instance.IsTypingFast && _currentClip?.Name != "cheer" && _currentClip?.Name != "clap" && _currentClip?.Name != "joy" && _currentClip?.Name != "nod")
             {
-                string cheerAnim = (_rnd.Next(2) == 0) ? "cheer" : "clap";
-                PlayCustomAnimation(cheerAnim, "Подбадривает вас во время работы! 🔥", repeat: 1);
+                int lvl = AffectionManager.Instance.Level;
+                string cheerAnim = lvl switch
+                {
+                    >= 4 => (_rnd.Next(2) == 0) ? "cheer" : "celebrate",
+                    >= 3 => "clap",
+                    >= 2 => "joy",
+                    _ => "nod" // На 1 уровне скромно кивает
+                };
+                PlayCustomAnimation(cheerAnim, "Подбадривает вас во время работы! ✨", repeat: 1);
             }
         }
 

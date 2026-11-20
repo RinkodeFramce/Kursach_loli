@@ -40,23 +40,44 @@
                 <MenuItem x:Name="MenuMusicReaction" Header="🎵 Реагировать на музыку" IsCheckable="True" IsChecked="True" Click="MenuMusicReaction_Click"/>
                 <MenuItem x:Name="MenuTypingReaction" Header="⌨️ Подбадривать при наборе текста" IsCheckable="True" IsChecked="True" Click="MenuTypingReaction_Click"/>
             </MenuItem>
-            <MenuItem Header="Анимации">
-                <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
-                <MenuItem Header="Любовь / Сердечки (Love)" Click="MenuPlayAnim_Click" Tag="love"/>
-                <MenuItem Header="Кушать (Eat)" Click="MenuPlayAnim_Click" Tag="eat"/>
-                <MenuItem Header="Помахать ручкой (Wave)" Click="MenuPlayAnim_Click" Tag="wave"/>
-                <MenuItem Header="Танец (Dance)" Click="MenuPlayAnim_Click" Tag="dance"/>
-                <MenuItem Header="Покачивание (Happy Sway)" Click="MenuPlayAnim_Click" Tag="happysway"/>
-                <MenuItem Header="Порадоваться (Joy)" Click="MenuPlayAnim_Click" Tag="joy"/>
-                <MenuItem Header="Потянуться (Stand Tall)" Click="MenuPlayAnim_Click" Tag="standtall"/>
-                <MenuItem Header="Засмущаться (Sulk)" Click="MenuPlayAnim_Click" Tag="sulk"/>
-                <Separator/>
-                <MenuItem Header="⭐ Аплодисменты (Clap)" Click="MenuPlayAnim_Click" Tag="clap"/>
-                <MenuItem Header="⭐ Поддержка (Cheer)" Click="MenuPlayAnim_Click" Tag="cheer"/>
-                <MenuItem Header="⭐ Праздник (Celebrate)" Click="MenuPlayAnim_Click" Tag="celebrate"/>
-                <MenuItem Header="⭐ Танец пиглина (Piglin Dance)" Click="MenuPlayAnim_Click" Tag="piglindance"/>
-                <MenuItem Header="⭐ Тотем бессмертия (Totem)" Click="MenuPlayAnim_Click" Tag="totem"/>
-                <MenuItem Header="⭐ Золотое яблоко (Golden Apple)" Click="MenuPlayAnim_Click" Tag="goldenapple"/>
+            <MenuItem x:Name="MenuAnimations" Header="Анимации">
+                <MenuItem x:Name="MenuLvl1Group" Header="🌸 Уровень 1 (Знакомый)">
+                    <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
+                    <MenuItem Header="Потянуться (Stand Tall)" Click="MenuPlayAnim_Click" Tag="standtall"/>
+                    <MenuItem Header="Помахать ручкой (Wave)" Click="MenuPlayAnim_Click" Tag="wave"/>
+                    <MenuItem Header="Засмущаться (Sulk)" Click="MenuPlayAnim_Click" Tag="sulk"/>
+                    <MenuItem Header="Кивнуть (Nod)" Click="MenuPlayAnim_Click" Tag="nod"/>
+                    <MenuItem Header="Кушать (Eat)" Click="MenuPlayAnim_Click" Tag="eat"/>
+                    <MenuItem Header="Любовь / Сердечки (Love)" Click="MenuPlayAnim_Click" Tag="love"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuLvl2Group" Header="🌸 Уровень 2 (Приятель)">
+                    <MenuItem Header="Покачивание (Happy Sway)" Click="MenuPlayAnim_Click" Tag="happysway"/>
+                    <MenuItem Header="Порадоваться (Joy)" Click="MenuPlayAnim_Click" Tag="joy"/>
+                    <MenuItem Header="Подпрыгнуть (Bounce)" Click="MenuPlayAnim_Click" Tag="bounce"/>
+                    <MenuItem Header="Покружиться (Spin)" Click="MenuPlayAnim_Click" Tag="spin"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuLvl3Group" Header="⭐ Уровень 3 (Хороший друг)">
+                    <MenuItem Header="Танец (Dance)" Click="MenuPlayAnim_Click" Tag="dance"/>
+                    <MenuItem Header="Аплодисменты (Clap)" Click="MenuPlayAnim_Click" Tag="clap"/>
+                    <MenuItem Header="В центре внимания (Spotlight)" Click="MenuPlayAnim_Click" Tag="spotlight"/>
+                    <MenuItem Header="Поклон (Bow)" Click="MenuPlayAnim_Click" Tag="bow"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuLvl4Group" Header="💖 Уровень 4 (Лучший друг)">
+                    <MenuItem Header="Поддержка / Флажок (Cheer)" Click="MenuPlayAnim_Click" Tag="cheer"/>
+                    <MenuItem Header="Праздник (Celebrate)" Click="MenuPlayAnim_Click" Tag="celebrate"/>
+                    <MenuItem Header="Танец пиглина (Piglin Dance)" Click="MenuPlayAnim_Click" Tag="piglindance"/>
+                    <MenuItem Header="Выпить зелье (Drink Potion)" Click="MenuPlayAnim_Click" Tag="drinkpotion"/>
+                </MenuItem>
+                <MenuItem x:Name="MenuLvl5Group" Header="👑 Уровень 5 (Родная душа)">
+                    <MenuItem Header="Тотем бессмертия (Totem)" Click="MenuPlayAnim_Click" Tag="totem"/>
+                    <MenuItem Header="Золотое яблоко (Golden Apple)" Click="MenuPlayAnim_Click" Tag="goldenapple"/>
+                    <MenuItem Header="Триумф (Level Up)" Click="MenuPlayAnim_Click" Tag="levelup"/>
+                    <MenuItem Header="Радужный бег (Rainbow)" Click="MenuPlayAnim_Click" Tag="rainbowgallop"/>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="⚙️ Прогресс дружбы">
+                <MenuItem x:Name="MenuExpInfo" Header="Опыт: 0 / 150 XP" IsEnabled="False"/>
+                <MenuItem Header="🔄 Сбросить прогресс до 1 уровня" Click="MenuResetProgress_Click"/>
             </MenuItem>
             <MenuItem Header="Размер">
                 <MenuItem Header="50% (Мини)" Click="MenuScale_Click" Tag="0.5"/>
@@ -92,8 +113,7 @@
                HorizontalAlignment="Center"
                VerticalAlignment="Bottom"
                Cursor="Hand"
-               MouseMove="PetImage_MouseMove"
-               ToolTip="ЛКМ: Поднять | Колесико мыши: Изменить размер | ПКМ: Меню"/>
+               MouseMove="PetImage_MouseMove"/>
 
         <!-- Значок злости (чистый пиксель-арт без белого фона, на правом верхнем углу волос) -->
         <Image x:Name="AngerMarkImage"
@@ -115,7 +135,6 @@
               VerticalAlignment="Top"
               Visibility="Collapsed"
               Cursor="Hand"
-              ToolTip="Она хочет, чтобы её погладили! (Кликните или погладьте курсором) ❤️"
               MouseLeftButtonDown="WishBubble_MouseLeftButtonDown">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="BubbleTranslate" Y="0"/>

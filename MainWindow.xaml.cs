@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private const double BaseHeight = 230;
 
     private Forms.NotifyIcon? _notifyIcon;
+    private Forms.ToolStripMenuItem? _trayAnimMenu;
     private BitmapImage? _pixelHeartSource;
     private BitmapImage? _appleSource;
     private BitmapImage? _cookieSource;
@@ -188,16 +189,11 @@ public partial class MainWindow : Window
         });
         trayMenu.Items.Add(resetPosItem);
 
-        // Меню анимаций в трее
-        var animMenu = new Forms.ToolStripMenuItem("Анимации");
-        animMenu.DropDownItems.Add("Сесть (Sit)", null, (s, ev) => _controller.PlayCustomAnimation("sit", "Села", 1));
-        animMenu.DropDownItems.Add("Помахать ручкой (Wave)", null, (s, ev) => _controller.PlayCustomAnimation("wave", "Машет ручкой", 2));
-        animMenu.DropDownItems.Add("Танец (Dance)", null, (s, ev) => _controller.PlayCustomAnimation("dance", "Танцует", 3));
-        animMenu.DropDownItems.Add("Покачивание (Happy Sway)", null, (s, ev) => _controller.PlayCustomAnimation("happysway", "Покачивается", 2));
-        animMenu.DropDownItems.Add("Порадоваться (Joy)", null, (s, ev) => _controller.PlayCustomAnimation("joy", "Радуется", 2));
-        animMenu.DropDownItems.Add("Потянуться (Stand Tall)", null, (s, ev) => _controller.PlayCustomAnimation("standtall", "Потянулась", 1));
-        animMenu.DropDownItems.Add("Засмущаться (Sulk)", null, (s, ev) => _controller.PlayCustomAnimation("sulk", "Засмущалась", 1));
-        trayMenu.Items.Add(animMenu);
+        // Меню анимаций в трее (динамически обновляется по уровням)
+        _trayAnimMenu = new Forms.ToolStripMenuItem("Анимации");
+        trayMenu.Opening += (s, ev) => UpdateTrayAnimationsMenu();
+        UpdateTrayAnimationsMenu();
+        trayMenu.Items.Add(_trayAnimMenu);
 
         // Меню масштаба в трее
         var sizeMenu = new Forms.ToolStripMenuItem("Размер");
@@ -367,13 +363,13 @@ public partial class MainWindow : Window
         if (pt.Y >= 55 && pt.Y <= 125 && pt.X >= 55 && pt.X <= 140)
         {
             var now = DateTime.Now;
-            if ((now - _lastStrokeTime).TotalSeconds > 1.2)
+            if ((now - _lastStrokeTime).TotalSeconds > 1.4)
             {
                 _strokeCount = 0;
             }
 
             double dx = pt.X - _lastStrokeX;
-            if (Math.Abs(dx) > 10)
+            if (Math.Abs(dx) > 12)
             {
                 int newDir = (dx > 0) ? 1 : -1;
                 if (newDir != _strokeDirection && _strokeDirection != 0)
@@ -381,11 +377,15 @@ public partial class MainWindow : Window
                     _strokeCount++;
                     _lastStrokeTime = now;
 
-                    // Легкая искра сердечка прямо под курсором при поглаживании
-                    SpawnSingleFloatingHeart(pt.X, 68 + pt.Y, scale: 0.8);
-
-                    if (_strokeCount >= 3)
+                    // Сердечки появляются только спустя 3-4 поглаживания
+                    if (_strokeCount == 3)
                     {
+                        // Первое сердечко появляется ровно на 3-м поглаживании
+                        SpawnSingleFloatingHeart(pt.X, 68 + pt.Y, scale: 0.85);
+                    }
+                    else if (_strokeCount >= 4)
+                    {
+                        // На 4-м поглаживании - полноценный взрыв сердечек и довольное мурчание
                         _strokeCount = 0;
                         _controller.Pet();
                     }
@@ -763,16 +763,95 @@ public partial class MainWindow : Window
         string lvlTitle = AffectionManager.Instance.FriendshipTitle;
         int lvl = AffectionManager.Instance.Level;
 
-        string statusText = $"🌸 Loli_doll\nСостояние: {state.Name}{wishNote}\nСчастье: {hapBar}\nДружба: Ур. {lvl} ({lvlTitle})\nРазмер: {(int)(_currentScale * 100)}%\nЛКМ: Поднять | Колесико: Размер | ПКМ: Меню";
         MenuStatus.Header = $"Состояние: {state.Name}{wishNote}";
-        MenuAffection.Header = $"💖 {hapBar} | Ур. {lvl} ({lvlTitle})";
+        MenuAffection.Header = $"💖 {hapBar} | Ур. {lvl} ({lvlTitle}) {AffectionManager.Instance.GetProgressString()}";
+        MenuExpInfo.Header = (lvl >= 5) ? "Опыт: МАКСИМАЛЬНЫЙ УРОВЕНЬ 👑" : $"Опыт: {AffectionManager.Instance.Experience} / {AffectionManager.Instance.ExpForNextLevel} XP";
         MenuSleepItem.Header = (_controller.CurrentState is SleepingState) ? "⏰ Разбудить" : "💤 Уложить спать";
-        PetImage.ToolTip = statusText;
+
+        // Полностью удаляем всплывающий тултип при наведении на персонажа
+        PetImage.ToolTip = null;
+
+        UpdateAnimationMenuState();
 
         if (_notifyIcon != null)
         {
-            string notifyText = $"🌸 Loli_doll ({(int)(_currentScale * 100)}%) | {hapBar}";
+            string notifyText = $"🌸 Loli_doll | {hapBar} | Ур. {lvl}";
             _notifyIcon.Text = notifyText.Substring(0, Math.Min(63, notifyText.Length));
+        }
+    }
+
+    public void ShowNotification(string title, string message, Forms.ToolTipIcon icon = Forms.ToolTipIcon.Info)
+    {
+        _notifyIcon?.ShowBalloonTip(3000, title, message, icon);
+    }
+
+    private void MenuResetProgress_Click(object sender, RoutedEventArgs e)
+    {
+        AffectionManager.Instance.ResetProgress();
+        ShowNotification("🔄 Прогресс сброшен", "Уровень дружбы сброшен до 1 (Знакомый).");
+        OnStateChanged(_controller.CurrentState);
+    }
+
+    private void UpdateAnimationMenuState()
+    {
+        int level = AffectionManager.Instance.Level;
+
+        UpdateGroup(MenuLvl1Group, 1, "🌸 Уровень 1 (Знакомый)");
+        UpdateGroup(MenuLvl2Group, 2, "🌸 Уровень 2 (Приятель)");
+        UpdateGroup(MenuLvl3Group, 3, "⭐ Уровень 3 (Хороший друг)");
+        UpdateGroup(MenuLvl4Group, 4, "💖 Уровень 4 (Лучший друг)");
+        UpdateGroup(MenuLvl5Group, 5, "👑 Уровень 5 (Родная душа)");
+
+        void UpdateGroup(MenuItem? group, int reqLvl, string groupTitle)
+        {
+            if (group == null) return;
+            bool isGroupUnlocked = level >= reqLvl;
+            group.Header = isGroupUnlocked ? groupTitle : $"🔒 {groupTitle} (Нужен Ур. {reqLvl})";
+
+            foreach (var itemObj in group.Items)
+            {
+                if (itemObj is MenuItem mi && mi.Tag is string tag)
+                {
+                    mi.IsEnabled = isGroupUnlocked;
+                    string baseName = AffectionManager.GetAnimationDisplayName(tag);
+                    mi.Header = isGroupUnlocked ? baseName : $"🔒 {baseName}";
+                }
+            }
+        }
+    }
+
+    private void UpdateTrayAnimationsMenu()
+    {
+        if (_trayAnimMenu == null) return;
+        _trayAnimMenu.DropDownItems.Clear();
+
+        int level = AffectionManager.Instance.Level;
+
+        var tiers = new[]
+        {
+            (1, "🌸 Уровень 1 (Знакомый)", new[] { ("sit", "Сесть"), ("standtall", "Потянуться"), ("wave", "Помахать"), ("sulk", "Засмущаться"), ("nod", "Кивнуть"), ("eat", "Кушать"), ("love", "Любовь") }),
+            (2, "🌸 Уровень 2 (Приятель)", new[] { ("happysway", "Покачивание"), ("joy", "Радость"), ("bounce", "Подпрыгнуть"), ("spin", "Покружиться") }),
+            (3, "⭐ Уровень 3 (Хороший друг)", new[] { ("dance", "Танец"), ("clap", "Аплодисменты"), ("spotlight", "Внимание"), ("bow", "Поклон") }),
+            (4, "💖 Уровень 4 (Лучший друг)", new[] { ("cheer", "Поддержка"), ("celebrate", "Праздник"), ("piglindance", "Танец пиглина"), ("drinkpotion", "Зелье") }),
+            (5, "👑 Уровень 5 (Родная душа)", new[] { ("totem", "Тотем"), ("goldenapple", "Золотое яблоко"), ("levelup", "Level Up"), ("rainbowgallop", "Радужный бег") }),
+        };
+
+        foreach (var (reqLvl, title, clips) in tiers)
+        {
+            bool unlocked = level >= reqLvl;
+            var subMenu = new Forms.ToolStripMenuItem(unlocked ? title : $"🔒 {title} (Ур. {reqLvl})");
+            foreach (var (clip, name) in clips)
+            {
+                var item = new Forms.ToolStripMenuItem(unlocked ? name : $"🔒 {name}", null, (s, ev) =>
+                {
+                    _controller.PlayCustomAnimation(clip, name, 2);
+                })
+                {
+                    Enabled = unlocked
+                };
+                subMenu.DropDownItems.Add(item);
+            }
+            _trayAnimMenu.DropDownItems.Add(subMenu);
         }
     }
 

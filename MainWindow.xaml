@@ -16,25 +16,47 @@
         Loaded="Window_Loaded"
         Closed="Window_Closed"
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
-        MouseWheel="Window_MouseWheel">
+        MouseWheel="Window_MouseWheel"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop">
 
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem Header="🌸 Loli_doll" IsEnabled="False" FontWeight="Bold"/>
             <MenuItem x:Name="MenuStatus" Header="Состояние: Загрузка..." IsEnabled="False"/>
+            <MenuItem x:Name="MenuAffection" Header="💖 Счастье: 80% | Ур. 1 (Знакомый)" IsEnabled="False"/>
             <Separator/>
             <MenuItem Header="❤️ Погладить" Click="MenuPet_Click" FontWeight="SemiBold"/>
+            <MenuItem Header="🍴 Покормить">
+                <MenuItem Header="🍎 Сочное яблоко" Click="MenuFeed_Click" Tag="apple"/>
+                <MenuItem Header="🍪 Сладкое печенье" Click="MenuFeed_Click" Tag="cookie"/>
+                <MenuItem Header="🎂 Кусочек торта" Click="MenuFeed_Click" Tag="cake"/>
+            </MenuItem>
+            <MenuItem x:Name="MenuSleepItem" Header="💤 Уложить спать" Click="MenuSleepToggle_Click"/>
             <MenuItem Header="🌸 Проверить желание (Тест)" Click="MenuTestWish_Click"/>
             <Separator/>
+            <MenuItem Header="Интеграция с Windows">
+                <MenuItem x:Name="MenuMusicReaction" Header="🎵 Реагировать на музыку" IsCheckable="True" IsChecked="True" Click="MenuMusicReaction_Click"/>
+                <MenuItem x:Name="MenuTypingReaction" Header="⌨️ Подбадривать при наборе текста" IsCheckable="True" IsChecked="True" Click="MenuTypingReaction_Click"/>
+            </MenuItem>
             <MenuItem Header="Анимации">
                 <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
                 <MenuItem Header="Любовь / Сердечки (Love)" Click="MenuPlayAnim_Click" Tag="love"/>
+                <MenuItem Header="Кушать (Eat)" Click="MenuPlayAnim_Click" Tag="eat"/>
                 <MenuItem Header="Помахать ручкой (Wave)" Click="MenuPlayAnim_Click" Tag="wave"/>
                 <MenuItem Header="Танец (Dance)" Click="MenuPlayAnim_Click" Tag="dance"/>
                 <MenuItem Header="Покачивание (Happy Sway)" Click="MenuPlayAnim_Click" Tag="happysway"/>
                 <MenuItem Header="Порадоваться (Joy)" Click="MenuPlayAnim_Click" Tag="joy"/>
                 <MenuItem Header="Потянуться (Stand Tall)" Click="MenuPlayAnim_Click" Tag="standtall"/>
                 <MenuItem Header="Засмущаться (Sulk)" Click="MenuPlayAnim_Click" Tag="sulk"/>
+                <Separator/>
+                <MenuItem Header="⭐ Аплодисменты (Clap)" Click="MenuPlayAnim_Click" Tag="clap"/>
+                <MenuItem Header="⭐ Поддержка (Cheer)" Click="MenuPlayAnim_Click" Tag="cheer"/>
+                <MenuItem Header="⭐ Праздник (Celebrate)" Click="MenuPlayAnim_Click" Tag="celebrate"/>
+                <MenuItem Header="⭐ Танец пиглина (Piglin Dance)" Click="MenuPlayAnim_Click" Tag="piglindance"/>
+                <MenuItem Header="⭐ Тотем бессмертия (Totem)" Click="MenuPlayAnim_Click" Tag="totem"/>
+                <MenuItem Header="⭐ Золотое яблоко (Golden Apple)" Click="MenuPlayAnim_Click" Tag="goldenapple"/>
             </MenuItem>
             <MenuItem Header="Размер">
                 <MenuItem Header="50% (Мини)" Click="MenuScale_Click" Tag="0.5"/>
@@ -44,6 +66,7 @@
                 <MenuItem Header="150%" Click="MenuScale_Click" Tag="1.5"/>
                 <MenuItem Header="200% (Большой)" Click="MenuScale_Click" Tag="2.0"/>
             </MenuItem>
+            <MenuItem Header="👗 Сменить скин" Click="MenuSkinHelp_Click"/>
             <MenuItem x:Name="MenuTopmost" Header="Поверх всех окон" IsCheckable="True" IsChecked="True" Click="MenuTopmost_Click"/>
             <MenuItem Header="Посадить на панель задач" Click="MenuResetPos_Click"/>
             <MenuItem Header="Скрыть в трей" Click="MenuHideToTray_Click"/>

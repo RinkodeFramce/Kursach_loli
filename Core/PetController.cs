@@ -49,11 +49,19 @@ public class PetController
         _view = view;
         _currentState = new SittingIdleState(this);
 
+        AffectionManager.Instance.LevelUp += OnLevelUp;
+
         _timer = new DispatcherTimer(DispatcherPriority.Send)
         {
             Interval = TimeSpan.FromMilliseconds(25)
         };
         _timer.Tick += OnTick;
+    }
+
+    private void OnLevelUp(int newLevel)
+    {
+        _view.SpawnLevelUpFanfare(newLevel);
+        PlayCustomAnimation("celebrate", $"Новый уровень дружбы: {AffectionManager.Instance.FriendshipTitle}!", repeat: 1);
     }
 
     public void Start()
@@ -127,7 +135,60 @@ public class PetController
         _wishCountdown = _rnd.Next(1800, 2400); // Снова через 30-40 минут
         _view.SetWishBubble(false);
         _view.SpawnHeartsBurst();
+        AffectionManager.Instance.AddPetting();
         PlayCustomAnimation("love", wasWishing ? "Счастлива! (Погладили ❤️)" : "Мурчит ❤️", repeat: 1);
+    }
+
+    public void Feed(string foodType)
+    {
+        WakeUp();
+        string foodTitle = foodType switch
+        {
+            "apple" => "яблоко 🍎",
+            "cookie" => "печенье 🍪",
+            "cake" => "кусочек торта 🎂",
+            _ => "лакомство 🍴"
+        };
+
+        AffectionManager.Instance.AddFeeding(foodTitle);
+        _view.SpawnFoodAnimation(foodType);
+
+        // Проигрываем анимацию еды (11 кадров), затем радость
+        PlayAnimation("eat", loop: false, onComplete: () =>
+        {
+            _view.SpawnFoodCrumbs();
+            PlayCustomAnimation("joy", $"С аппетитом съела {foodTitle}!", repeat: 1);
+        });
+    }
+
+    public void ToggleSleep()
+    {
+        if (_currentState is SleepingState sleep)
+        {
+            sleep.WakeUp();
+        }
+        else
+        {
+            ChangeState(new SleepingState(this));
+        }
+    }
+
+    public void WakeUp()
+    {
+        if (_currentState is SleepingState sleep)
+        {
+            sleep.WakeUp();
+        }
+    }
+
+    public void SetSleeping(bool sleeping)
+    {
+        StateChanged?.Invoke(_currentState);
+    }
+
+    public void SpawnZzzParticle()
+    {
+        _view.SpawnZzzParticle();
     }
 
     public void ApplyShake(double offset)
@@ -137,6 +198,7 @@ public class PetController
 
     public void StartDragging()
     {
+        WakeUp();
         _view.SetWishBubble(false);
         ChangeState(new DraggingState(this));
     }
@@ -163,6 +225,60 @@ public class PetController
         var now = DateTime.Now;
         var delta = (now - _lastTick).TotalSeconds;
         _lastTick = now;
+
+        // Обновление таймера простоя и автосна
+        double idleSec = IdleDetector.GetIdleSeconds();
+        if (_currentState is SleepingState sleepState)
+        {
+            // Пробуждение при активности пользователя (движение мыши или нажатие клавиши)
+            if (idleSec < 1.5)
+            {
+                sleepState.WakeUp();
+            }
+        }
+        else if (_currentState is SittingIdleState)
+        {
+            // Автоматическое засыпание при 15 минутах простоя или ночью при > 90 сек простоя
+            if (idleSec >= 900 || (IdleDetector.IsNightTime() && idleSec >= 90))
+            {
+                ChangeState(new SleepingState(this));
+            }
+        }
+
+        // Обновление реакции на музыку
+        AudioMonitor.Instance.Update(delta);
+        if (AudioMonitor.Instance.IsEnabled && _currentState is SittingIdleState && !_isWishing)
+        {
+            if (AudioMonitor.Instance.IsMusicPlaying)
+            {
+                // Пританцовываем под играющую музыку
+                if (_currentClip?.Name != "dance" && _currentClip?.Name != "happysway")
+                {
+                    string vibe = (_rnd.Next(2) == 0) ? "happysway" : "dance";
+                    PlayAnimation(vibe, loop: true);
+                }
+            }
+            else if (_currentClip?.Name == "dance" || _currentClip?.Name == "happysway")
+            {
+                // Музыка остановилась - возвращаемся к обычному сидению
+                PlayAnimation("sit", loop: true);
+            }
+        }
+
+        // Обновление реакции на быстрый набор текста (кодинг / конспекты)
+        TypingMonitor.Instance.Update();
+        if (TypingMonitor.Instance.IsEnabled && _currentState is SittingIdleState && !_isWishing)
+        {
+            if (TypingMonitor.Instance.IsTypingFast && _currentClip?.Name != "cheer" && _currentClip?.Name != "clap")
+            {
+                string cheerAnim = (_rnd.Next(2) == 0) ? "cheer" : "clap";
+                PlayCustomAnimation(cheerAnim, "Подбадривает вас во время работы! 🔥", repeat: 1);
+            }
+        }
+
+        // Естественное медленное снижение сытости и учет времени
+        AffectionManager.Instance.UpdateIdleDecay(delta);
+        AffectionManager.Instance.AddActiveTime(delta);
 
         // Таймер желаний (каждые 30-40 минут в состоянии покоя)
         if (!_isWishing && _currentState is SittingIdleState)

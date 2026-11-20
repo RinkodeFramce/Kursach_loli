@@ -25,6 +25,10 @@ public partial class MainWindow : Window
 
     private Forms.NotifyIcon? _notifyIcon;
     private BitmapImage? _pixelHeartSource;
+    private BitmapImage? _appleSource;
+    private BitmapImage? _cookieSource;
+    private BitmapImage? _cakeSource;
+    private BitmapImage? _zzzSource;
 
     private Storyboard? _bubbleFloatStoryboard;
     private Storyboard? _heartPulseStoryboard;
@@ -70,6 +74,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _controller = new PetController(this);
         _controller.StateChanged += OnStateChanged;
+        AffectionManager.Instance.StatsChanged += () => OnStateChanged(_controller.CurrentState);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -92,18 +97,28 @@ public partial class MainWindow : Window
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            _pixelHeartSource = new BitmapImage(new Uri("pack://application:,,,/Assets/pixel_heart.png"));
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"Не удалось загрузить pixel_heart.png: {ex.Message}");
-        }
+        _pixelHeartSource = LoadBitmapSafe("pack://application:,,,/Assets/pixel_heart.png");
+        _appleSource = LoadBitmapSafe("pack://application:,,,/Assets/food_apple.png");
+        _cookieSource = LoadBitmapSafe("pack://application:,,,/Assets/food_cookie.png");
+        _cakeSource = LoadBitmapSafe("pack://application:,,,/Assets/food_cake.png");
+        _zzzSource = LoadBitmapSafe("pack://application:,,,/Assets/sleep_zzz.png");
 
         ResetToTaskbar();
         InitTrayIcon();
         _controller.Start();
+    }
+
+    private static BitmapImage? LoadBitmapSafe(string packUri)
+    {
+        try
+        {
+            return new BitmapImage(new Uri(packUri, UriKind.RelativeOrAbsolute));
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка загрузки {packUri}: {ex.Message}");
+            return null;
+        }
     }
 
     private void InitTrayIcon()
@@ -149,6 +164,15 @@ public partial class MainWindow : Window
         var petItem = new Forms.ToolStripMenuItem("❤️ Погладить", null, (s, ev) => _controller.Pet());
         petItem.Font = new System.Drawing.Font(petItem.Font, System.Drawing.FontStyle.Bold);
         trayMenu.Items.Add(petItem);
+
+        var feedMenu = new Forms.ToolStripMenuItem("🍴 Покормить");
+        feedMenu.DropDownItems.Add("🍎 Сочное яблоко", null, (s, ev) => _controller.Feed("apple"));
+        feedMenu.DropDownItems.Add("🍪 Сладкое печенье", null, (s, ev) => _controller.Feed("cookie"));
+        feedMenu.DropDownItems.Add("🎂 Кусочек торта", null, (s, ev) => _controller.Feed("cake"));
+        trayMenu.Items.Add(feedMenu);
+
+        var sleepItem = new Forms.ToolStripMenuItem("💤 Уложить спать / Разбудить", null, (s, ev) => _controller.ToggleSleep());
+        trayMenu.Items.Add(sleepItem);
 
         var wishTestItem = new Forms.ToolStripMenuItem("🌸 Проверить желание (Тест)", null, (s, ev) => _controller.TriggerWishForTest());
         trayMenu.Items.Add(wishTestItem);
@@ -512,16 +536,242 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MenuFeed_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item && item.Tag is string foodType)
+        {
+            _controller.Feed(foodType);
+        }
+    }
+
+    private void MenuSleepToggle_Click(object sender, RoutedEventArgs e)
+    {
+        _controller.ToggleSleep();
+    }
+
+    private void MenuMusicReaction_Click(object sender, RoutedEventArgs e)
+    {
+        AudioMonitor.Instance.IsEnabled = MenuMusicReaction.IsChecked;
+    }
+
+    private void MenuTypingReaction_Click(object sender, RoutedEventArgs e)
+    {
+        TypingMonitor.Instance.IsEnabled = MenuTypingReaction.IsChecked;
+    }
+
+    private void MenuSkinHelp_Click(object sender, RoutedEventArgs e)
+    {
+        _notifyIcon?.ShowBalloonTip(3000, "🌸 Смена скина", "Перетащите любой файл skin.png или chibi-spritesheet.png прямо на окно питомца!", Forms.ToolTipIcon.Info);
+    }
+
+    private void Window_DragOver(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            e.Effects = System.Windows.DragDropEffects.Copy;
+        }
+        else
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+        }
+        e.Handled = true;
+    }
+
+    private void Window_Drop(object sender, System.Windows.DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            string[] files = (string[])e.Data.GetData(System.Windows.DataFormats.FileDrop);
+            if (files != null && files.Length > 0)
+            {
+                string file = files[0];
+                if (file.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    ApplyDroppedSkinFile(file);
+                }
+            }
+        }
+    }
+
+    private void ApplyDroppedSkinFile(string filePath)
+    {
+        try
+        {
+            using (var bmp = new System.Drawing.Bitmap(filePath))
+            {
+                if (bmp.Width > 1000)
+                {
+                    string dest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "chibi-custom-spritesheet.png");
+                    File.Copy(filePath, dest, true);
+                    _notifyIcon?.ShowBalloonTip(2500, "🌸 Новый наряд!", "Полноценный спрайтшит успешно загружен!", Forms.ToolTipIcon.Info);
+                    _controller.PlayCustomAnimation("dance", "Примеряет новый наряд! ✨", 2);
+                }
+                else
+                {
+                    string skinsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "skins");
+                    Directory.CreateDirectory(skinsDir);
+                    string dest = Path.Combine(skinsDir, Path.GetFileName(filePath));
+                    File.Copy(filePath, dest, true);
+
+                    _notifyIcon?.ShowBalloonTip(3000, "🌸 Скин Minecraft принят!", $"Файл {Path.GetFileName(filePath)} сохранен в гардероб скинов!", Forms.ToolTipIcon.Info);
+                    _controller.PlayCustomAnimation("joy", "Радуется новому скину! ✨", 2);
+                    SpawnHeartsBurst();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка применения скина: {ex.Message}");
+        }
+    }
+
+    public void SpawnFoodAnimation(string foodType)
+    {
+        BitmapImage? src = foodType switch
+        {
+            "apple" => _appleSource,
+            "cookie" => _cookieSource,
+            "cake" => _cakeSource,
+            _ => _appleSource
+        };
+        if (src == null) return;
+
+        System.Windows.Controls.Image food = new System.Windows.Controls.Image
+        {
+            Width = 26,
+            Height = 26,
+            Source = src,
+            IsHitTestVisible = false
+        };
+        RenderOptions.SetBitmapScalingMode(food, BitmapScalingMode.NearestNeighbor);
+        RenderOptions.SetEdgeMode(food, EdgeMode.Aliased);
+
+        TranslateTransform tt = new TranslateTransform(0, 0);
+        ScaleTransform st = new ScaleTransform(1.0, 1.0);
+        TransformGroup tg = new TransformGroup();
+        tg.Children.Add(st);
+        tg.Children.Add(tt);
+        food.RenderTransform = tg;
+
+        Canvas.SetLeft(food, 97 - 13);
+        Canvas.SetTop(food, 35);
+        HeartsCanvas.Children.Add(food);
+
+        DoubleAnimation animY = new DoubleAnimation
+        {
+            From = 0,
+            To = 95,
+            Duration = TimeSpan.FromSeconds(0.6),
+            EasingFunction = new BounceEase { Bounces = 1, Bounciness = 2, EasingMode = EasingMode.EaseOut }
+        };
+
+        DoubleAnimation animScale = new DoubleAnimation
+        {
+            From = 1.0,
+            To = 0.0,
+            Duration = TimeSpan.FromSeconds(0.35),
+            BeginTime = TimeSpan.FromSeconds(0.65)
+        };
+
+        animScale.Completed += (s, e) =>
+        {
+            HeartsCanvas.Children.Remove(food);
+        };
+
+        tt.BeginAnimation(TranslateTransform.YProperty, animY);
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
+        st.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
+    }
+
+    public void SpawnFoodCrumbs()
+    {
+        Random rnd = new Random();
+        for (int i = 0; i < 6; i++)
+        {
+            double startX = 97 + rnd.Next(-18, 18);
+            double startY = 135 + rnd.Next(-6, 6);
+            SpawnSingleFloatingHeart(startX, startY, scale: 0.55, delaySec: i * 0.04);
+        }
+    }
+
+    public void SpawnZzzParticle()
+    {
+        if (_zzzSource == null) return;
+
+        System.Windows.Controls.Image zzz = new System.Windows.Controls.Image
+        {
+            Width = 22,
+            Height = 18,
+            Source = _zzzSource,
+            IsHitTestVisible = false,
+            Opacity = 0.95
+        };
+        RenderOptions.SetBitmapScalingMode(zzz, BitmapScalingMode.NearestNeighbor);
+
+        TranslateTransform tt = new TranslateTransform(0, 0);
+        zzz.RenderTransform = tt;
+
+        Canvas.SetLeft(zzz, 105);
+        Canvas.SetTop(zzz, 120);
+        HeartsCanvas.Children.Add(zzz);
+
+        DoubleAnimation animY = new DoubleAnimation
+        {
+            From = 0,
+            To = -55,
+            Duration = TimeSpan.FromSeconds(2.0),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut }
+        };
+
+        DoubleAnimation animX = new DoubleAnimation
+        {
+            From = 0,
+            To = 14,
+            Duration = TimeSpan.FromSeconds(2.0),
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+
+        DoubleAnimation animFade = new DoubleAnimation
+        {
+            From = 0.95,
+            To = 0.0,
+            Duration = TimeSpan.FromSeconds(0.8),
+            BeginTime = TimeSpan.FromSeconds(1.2)
+        };
+
+        animFade.Completed += (s, e) =>
+        {
+            HeartsCanvas.Children.Remove(zzz);
+        };
+
+        tt.BeginAnimation(TranslateTransform.YProperty, animY);
+        tt.BeginAnimation(TranslateTransform.XProperty, animX);
+        zzz.BeginAnimation(UIElement.OpacityProperty, animFade);
+    }
+
+    public void SpawnLevelUpFanfare(int newLevel)
+    {
+        _notifyIcon?.ShowBalloonTip(4000, "⭐ НОВЫЙ УРОВЕНЬ ДРУЖБЫ!", $"Поздравляем! Питомец теперь: {AffectionManager.Instance.FriendshipTitle} (Ур. {newLevel})! Открыты новые анимации!", Forms.ToolTipIcon.Info);
+        SpawnHeartsBurst();
+        SpawnHeartsBurst();
+    }
+
     private void OnStateChanged(IPetState state)
     {
         string wishNote = _controller.IsWishing ? " [Хочет ласки! ❤️]" : "";
-        string statusText = $"🌸 Loli_doll\nСостояние: {state.Name}{wishNote}\nРазмер: {(int)(_currentScale * 100)}%\nЛКМ: Поднять\nКолесико: Изменить размер\nПКМ: Меню";
-        MenuStatus.Header = $"Состояние: {state.Name}{wishNote} (Размер: {(int)(_currentScale * 100)}%)";
+        string hapBar = AffectionManager.Instance.GetHappinessBar();
+        string lvlTitle = AffectionManager.Instance.FriendshipTitle;
+        int lvl = AffectionManager.Instance.Level;
+
+        string statusText = $"🌸 Loli_doll\nСостояние: {state.Name}{wishNote}\nСчастье: {hapBar}\nДружба: Ур. {lvl} ({lvlTitle})\nРазмер: {(int)(_currentScale * 100)}%\nЛКМ: Поднять | Колесико: Размер | ПКМ: Меню";
+        MenuStatus.Header = $"Состояние: {state.Name}{wishNote}";
+        MenuAffection.Header = $"💖 {hapBar} | Ур. {lvl} ({lvlTitle})";
+        MenuSleepItem.Header = (_controller.CurrentState is SleepingState) ? "⏰ Разбудить" : "💤 Уложить спать";
         PetImage.ToolTip = statusText;
 
         if (_notifyIcon != null)
         {
-            string notifyText = $"🌸 Loli_doll{wishNote} ({(int)(_currentScale * 100)}%)";
+            string notifyText = $"🌸 Loli_doll ({(int)(_currentScale * 100)}%) | {hapBar}";
             _notifyIcon.Text = notifyText.Substring(0, Math.Min(63, notifyText.Length));
         }
     }

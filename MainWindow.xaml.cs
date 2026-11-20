@@ -25,6 +25,7 @@ public partial class MainWindow : Window
 
     private Forms.NotifyIcon? _notifyIcon;
     private Forms.ToolStripMenuItem? _trayAnimMenu;
+    private WardrobeWindow? _wardrobeWindow;
     private BitmapImage? _pixelHeartSource;
     private BitmapImage? _appleSource;
     private BitmapImage? _cookieSource;
@@ -171,6 +172,13 @@ public partial class MainWindow : Window
         feedMenu.DropDownItems.Add("🍪 Сладкое печенье", null, (s, ev) => _controller.Feed("cookie"));
         feedMenu.DropDownItems.Add("🎂 Кусочек торта", null, (s, ev) => _controller.Feed("cake"));
         trayMenu.Items.Add(feedMenu);
+
+        var wardrobeItem = new Forms.ToolStripMenuItem("👗 Гардероб (Каталог скинов)", null, (s, ev) =>
+        {
+            Dispatcher.Invoke(OpenWardrobe);
+        });
+        wardrobeItem.Font = new System.Drawing.Font(wardrobeItem.Font, System.Drawing.FontStyle.Bold);
+        trayMenu.Items.Add(wardrobeItem);
 
         var sleepItem = new Forms.ToolStripMenuItem("💤 Уложить спать / Разбудить", null, (s, ev) => _controller.ToggleSleep());
         trayMenu.Items.Add(sleepItem);
@@ -593,6 +601,36 @@ public partial class MainWindow : Window
         }
     }
 
+    private void MenuWardrobe_Click(object sender, RoutedEventArgs e)
+    {
+        OpenWardrobe();
+    }
+
+    public void OpenWardrobe()
+    {
+        if (_wardrobeWindow == null || !_wardrobeWindow.IsLoaded)
+        {
+            _wardrobeWindow = new WardrobeWindow(this);
+            _wardrobeWindow.Closed += (s, ev) => _wardrobeWindow = null;
+            _wardrobeWindow.Show();
+        }
+        else
+        {
+            _wardrobeWindow.Activate();
+            if (_wardrobeWindow.WindowState == WindowState.Minimized)
+                _wardrobeWindow.WindowState = WindowState.Normal;
+        }
+    }
+
+    public void ApplySkinFromWardrobe(SkinItem skin)
+    {
+        if (skin == null) return;
+
+        ShowNotification("👗 Новый наряд!", $"Девочка надела: «{skin.Name}»! ✨");
+        _controller.PlayCustomAnimation("joy", $"Примерила наряд: {skin.Name}! ✨", 2);
+        SpawnHeartsBurst();
+    }
+
     private void ApplyDroppedSkinFile(string filePath)
     {
         try
@@ -603,19 +641,20 @@ public partial class MainWindow : Window
                 {
                     string dest = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "chibi-custom-spritesheet.png");
                     File.Copy(filePath, dest, true);
-                    _notifyIcon?.ShowBalloonTip(2500, "🌸 Новый наряд!", "Полноценный спрайтшит успешно загружен!", Forms.ToolTipIcon.Info);
+                    ShowNotification("🌸 Новый наряд!", "Полноценный спрайтшит успешно загружен!");
                     _controller.PlayCustomAnimation("dance", "Примеряет новый наряд! ✨", 2);
                 }
                 else
                 {
-                    string skinsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "skins");
-                    Directory.CreateDirectory(skinsDir);
-                    string dest = Path.Combine(skinsDir, Path.GetFileName(filePath));
-                    File.Copy(filePath, dest, true);
-
-                    _notifyIcon?.ShowBalloonTip(3000, "🌸 Скин Minecraft принят!", $"Файл {Path.GetFileName(filePath)} сохранен в гардероб скинов!", Forms.ToolTipIcon.Info);
-                    _controller.PlayCustomAnimation("joy", "Радуется новому скину! ✨", 2);
-                    SpawnHeartsBurst();
+                    var imported = SkinCatalogManager.Instance.ImportSkinFile(filePath);
+                    if (imported != null)
+                    {
+                        ApplySkinFromWardrobe(imported);
+                    }
+                    else
+                    {
+                        ShowNotification("🌸 Скин Minecraft", "Скин сохранен в гардероб!");
+                    }
                 }
             }
         }
@@ -763,6 +802,8 @@ public partial class MainWindow : Window
         string lvlTitle = AffectionManager.Instance.FriendshipTitle;
         int lvl = AffectionManager.Instance.Level;
 
+        string activeSkinName = SkinCatalogManager.Instance.ActiveSkin?.Name ?? "Оригинал";
+        MenuCurrentSkin.Header = $"👗 Наряд: {activeSkinName}";
         MenuStatus.Header = $"Состояние: {state.Name}{wishNote}";
         MenuAffection.Header = $"💖 {hapBar} | Ур. {lvl} ({lvlTitle}) {AffectionManager.Instance.GetProgressString()}";
         MenuExpInfo.Header = (lvl >= 5) ? "Опыт: МАКСИМАЛЬНЫЙ УРОВЕНЬ 👑" : $"Опыт: {AffectionManager.Instance.Experience} / {AffectionManager.Instance.ExpForNextLevel} XP";

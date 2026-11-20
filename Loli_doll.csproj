@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <Resource Include="Assets\**" />
+    <None Update="Assets\skins\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

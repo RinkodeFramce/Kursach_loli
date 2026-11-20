@@ -24,6 +24,7 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem Header="🌸 Loli_doll" IsEnabled="False" FontWeight="Bold"/>
+            <MenuItem x:Name="MenuCurrentSkin" Header="👗 Наряд: Оригинал" IsEnabled="False"/>
             <MenuItem x:Name="MenuStatus" Header="Состояние: Загрузка..." IsEnabled="False"/>
             <MenuItem x:Name="MenuAffection" Header="💖 Счастье: 80% | Ур. 1 (Знакомый)" IsEnabled="False"/>
             <Separator/>
@@ -33,6 +34,7 @@
                 <MenuItem Header="🍪 Сладкое печенье" Click="MenuFeed_Click" Tag="cookie"/>
                 <MenuItem Header="🎂 Кусочек торта" Click="MenuFeed_Click" Tag="cake"/>
             </MenuItem>
+            <MenuItem Header="👗 Гардероб (Каталог скинов)" Click="MenuWardrobe_Click" FontWeight="Bold"/>
             <MenuItem x:Name="MenuSleepItem" Header="💤 Уложить спать" Click="MenuSleepToggle_Click"/>
             <MenuItem Header="🌸 Проверить желание (Тест)" Click="MenuTestWish_Click"/>
             <Separator/>
@@ -87,7 +89,7 @@
                 <MenuItem Header="150%" Click="MenuScale_Click" Tag="1.5"/>
                 <MenuItem Header="200% (Большой)" Click="MenuScale_Click" Tag="2.0"/>
             </MenuItem>
-            <MenuItem Header="👗 Сменить скин" Click="MenuSkinHelp_Click"/>
+            <MenuItem Header="👗 Открыть гардероб" Click="MenuWardrobe_Click"/>
             <MenuItem x:Name="MenuTopmost" Header="Поверх всех окон" IsCheckable="True" IsChecked="True" Click="MenuTopmost_Click"/>
             <MenuItem Header="Посадить на панель задач" Click="MenuResetPos_Click"/>
             <MenuItem Header="Скрыть в трей" Click="MenuHideToTray_Click"/>

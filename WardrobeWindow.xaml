@@ -1,0 +1,470 @@
+<Window x:Class="Loli_doll.WardrobeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Loli_doll"
+        mc:Ignorable="d"
+        Title="👗 Гардероб Loli_doll — Каталог скинов"
+        Width="1080" Height="720"
+        MinWidth="920" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="#13141B"
+        Foreground="#ECEEF4"
+        Icon="Assets/app_icon.ico"
+        ShowInTaskbar="True"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <!-- Стили кнопок категорий -->
+        <Style x:Key="CategoryRadioStyle" TargetType="RadioButton">
+            <Setter Property="Background" Value="#1E202B"/>
+            <Setter Property="Foreground" Value="#A0A4B8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                BorderThickness="1"
+                                BorderBrush="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2A2D3D"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#FF4081"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#FF80AB"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Стиль для карточки скина -->
+        <Style x:Key="SkinCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="#1C1E2A"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="BorderBrush" Value="#272A3B"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- Верхняя панель (Шапка) -->
+            <RowDefinition Height="74"/>
+            <!-- Панель категорий -->
+            <RowDefinition Height="52"/>
+            <!-- Основной контент: Сетка скинов + Правый инспектор -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Верхняя панель -->
+        <Border Grid.Row="0" Background="#181924" BorderBrush="#252838" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Логотип и заголовок -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🌸" FontSize="30" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Гардероб Loli_doll" FontSize="19" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="Каталог Minecraft скинов &amp; примерка нарядов" FontSize="12" Foreground="#8C90A4"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Поиск скинов -->
+                <Border Grid.Column="1"
+                        Background="#212433"
+                        CornerRadius="10"
+                        Height="40"
+                        MaxWidth="380"
+                        Margin="30,0"
+                        VerticalAlignment="Center"
+                        BorderBrush="#2F3347"
+                        BorderThickness="1">
+                    <Grid Margin="10,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="🔍" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#888DA5"/>
+                        <TextBox x:Name="SearchBox"
+                                 Grid.Column="1"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="#FFFFFF"
+                                 FontSize="13"
+                                 VerticalAlignment="Center"
+                                 TextChanged="SearchBox_TextChanged"/>
+                        <TextBlock Grid.Column="1"
+                                   x:Name="SearchPlaceholder"
+                                   Text="Поиск по названию или тегам..."
+                                   Foreground="#656980"
+                                   FontSize="13"
+                                   VerticalAlignment="Center"
+                                   IsHitTestVisible="False"/>
+                        <Button Grid.Column="2"
+                                x:Name="ClearSearchBtn"
+                                Content="✕"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="#888DA5"
+                                FontSize="12"
+                                Cursor="Hand"
+                                Visibility="Collapsed"
+                                Click="ClearSearchBtn_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- Кнопки действий -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="➕ Загрузить скин (.png)"
+                            Background="#26293A"
+                            Foreground="#FFFFFF"
+                            FontWeight="SemiBold"
+                            BorderThickness="1"
+                            BorderBrush="#383D54"
+                            Padding="12,8"
+                            Margin="0,0,10,0"
+                            Cursor="Hand"
+                            Click="BtnImportSkin_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button Content="🌐 По нику игрока"
+                            Background="#26293A"
+                            Foreground="#FFFFFF"
+                            FontWeight="SemiBold"
+                            BorderThickness="1"
+                            BorderBrush="#383D54"
+                            Padding="12,8"
+                            Margin="0,0,10,0"
+                            Cursor="Hand"
+                            Click="BtnFetchByNick_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button Content="🎲 Случайный"
+                            Background="#2E1C38"
+                            Foreground="#FF80AB"
+                            FontWeight="Bold"
+                            BorderThickness="1"
+                            BorderBrush="#FF4081"
+                            Padding="12,8"
+                            Cursor="Hand"
+                            Click="BtnRandom_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 2. Панель фильтрации категорий -->
+        <Border Grid.Row="1" Background="#161722" BorderBrush="#232636" BorderThickness="0,0,0,1">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="20,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton Content="🌟 Все скины" Style="{StaticResource CategoryRadioStyle}" IsChecked="True" Checked="Category_Checked" Tag="All"/>
+                    <RadioButton Content="🌸 Аниме &amp; Лоли" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Аниме &amp; Лоли"/>
+                    <RadioButton Content="🎀 Милые &amp; Каваи" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Милые &amp; Каваи"/>
+                    <RadioButton Content="🎮 Игры &amp; Minecraft" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Игры &amp; Minecraft"/>
+                    <RadioButton Content="❄️ Уютные &amp; Кигуруми" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Уютные &amp; Кигуруми"/>
+                    <RadioButton Content="👑 Фэнтези &amp; Магия" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Фэнтези &amp; Магия"/>
+                    <RadioButton Content="⭐ Избранные" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Favorites"/>
+                    <RadioButton Content="📁 Мои скины" Style="{StaticResource CategoryRadioStyle}" Checked="Category_Checked" Tag="Мои скины"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 3. Основной контент: Сетка карточек слева + Инспектор справа -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="340"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая область: Каталог карточек -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20">
+                <ItemsControl x:Name="SkinsItemsControl">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="158" Height="225"
+                                    Margin="0,0,14,14"
+                                    Style="{StaticResource SkinCardBorder}"
+                                    MouseLeftButtonDown="SkinCard_MouseLeftButtonDown"
+                                    MouseEnter="SkinCard_MouseEnter"
+                                    MouseLeave="SkinCard_MouseLeave"
+                                    Tag="{Binding}">
+                                <Grid Margin="10">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Верх карточки: Бейдж категории + Звездочка избранного -->
+                                    <Grid Grid.Row="0">
+                                        <!-- Бейдж надетого скина -->
+                                        <Border HorizontalAlignment="Left"
+                                                Background="#00C853"
+                                                CornerRadius="4"
+                                                Padding="5,1"
+                                                Visibility="{Binding IsActive, Converter={x:Static local:WardrobeWindow.BoolToVisConverter}}">
+                                            <TextBlock Text="✓ НАДЕТ" FontSize="9" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                        </Border>
+
+                                        <!-- Звездочка избранного -->
+                                        <TextBlock Text="{Binding IsFavorite, Converter={x:Static local:WardrobeWindow.StarConverter}}"
+                                                   FontSize="16"
+                                                   HorizontalAlignment="Right"
+                                                   Cursor="Hand"
+                                                   MouseLeftButtonDown="FavoriteStar_Click"
+                                                   Tag="{Binding}"/>
+                                    </Grid>
+
+                                    <!-- Центр карточки: Чиби-рендер скина -->
+                                    <Image Grid.Row="1"
+                                           Source="{Binding ChibiPreview}"
+                                           Width="90" Height="120"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                           RenderOptions.EdgeMode="Aliased"/>
+
+                                    <!-- Низ карточки: Название и категория -->
+                                    <StackPanel Grid.Row="2" Margin="0,6,0,0">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="Bold"
+                                                   FontSize="12"
+                                                   Foreground="#FFFFFF"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Category}"
+                                                   FontSize="10"
+                                                   Foreground="#7E839B"
+                                                   Margin="0,2,0,0"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Правая панель: Инспектор выбранного скина -->
+            <Border Grid.Column="1" Background="#161722" BorderBrush="#252838" BorderThickness="1,0,0,0">
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="260"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Шапка инспектора: Переключатель режима превью -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <Button x:Name="BtnViewChibi" Content="🧸 Чиби" Background="#FF4081" Foreground="#FFFFFF" FontWeight="Bold" Padding="12,5" Margin="0,0,6,0" Click="BtnViewMode_Click" Tag="chibi"/>
+                        <Button x:Name="BtnViewClassic" Content="🧍 Классика" Background="#26293A" Foreground="#A0A4B8" Padding="12,5" Margin="0,0,6,0" Click="BtnViewMode_Click" Tag="classic"/>
+                        <Button x:Name="BtnViewTexture" Content="📜 Текстура" Background="#26293A" Foreground="#A0A4B8" Padding="12,5" Click="BtnViewMode_Click" Tag="texture"/>
+                    </StackPanel>
+
+                    <!-- Большое превью выбранного скина -->
+                    <Border Grid.Row="1" Background="#1B1D28" CornerRadius="12" BorderBrush="#2A2D3E" BorderThickness="1" ClipToBounds="True">
+                        <Grid>
+                            <!-- Сетка шахматки для прозрачности -->
+                            <Image x:Name="SelectedSkinPreviewImage"
+                                   Width="160" Height="220"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                   RenderOptions.EdgeMode="Aliased"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Детали скина -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,15,0,10">
+                        <StackPanel>
+                            <TextBlock x:Name="DetailTitle" Text="Название скина" FontSize="17" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+
+                            <!-- Статус и категория -->
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,10">
+                                <Border x:Name="DetailCategoryBadge" Background="#26293A" CornerRadius="6" Padding="8,3" Margin="0,0,8,0">
+                                    <TextBlock x:Name="DetailCategoryText" Text="Категория" FontSize="11" Foreground="#FF80AB" FontWeight="SemiBold"/>
+                                </Border>
+                                <Border x:Name="DetailActiveBadge" Background="#00C853" CornerRadius="6" Padding="8,3" Visibility="Collapsed">
+                                    <TextBlock Text="✓ НАДЕТ НА ДЕВОЧКУ" FontSize="11" Foreground="#FFFFFF" FontWeight="Bold"/>
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock x:Name="DetailDesc"
+                                       Text="Описание скина..."
+                                       FontSize="12"
+                                       Foreground="#A5AABF"
+                                       TextWrapping="Wrap"
+                                       LineHeight="17"/>
+
+                            <Separator Background="#26293A" Margin="0,12"/>
+
+                            <!-- Теги -->
+                            <TextBlock Text="Теги:" FontSize="11" Foreground="#6C7188" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="DetailTags" Text="#аниме #лоли" FontSize="12" Foreground="#888DA5" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Кнопки действий -->
+                    <StackPanel Grid.Row="3">
+                        <Button x:Name="BtnApplySkin"
+                                Content="💖 Надеть на девочку!"
+                                Height="44"
+                                Background="#FF4081"
+                                Foreground="#FFFFFF"
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Cursor="Hand"
+                                Click="BtnApplySkin_Click">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="10"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Content="💾 Сохранить PNG"
+                                    Height="34"
+                                    Background="#222533"
+                                    Foreground="#ECEEF4"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="1"
+                                    BorderBrush="#33374C"
+                                    Margin="0,0,4,0"
+                                    Cursor="Hand"
+                                    Click="BtnExportSkin_Click">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+
+                            <Button Grid.Column="1"
+                                    Content="🌐 nogard.dev"
+                                    Height="34"
+                                    Background="#222533"
+                                    Foreground="#ECEEF4"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="1"
+                                    BorderBrush="#33374C"
+                                    Margin="4,0,0,0"
+                                    Cursor="Hand"
+                                    Click="BtnOpenNogard_Click">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Модальное окно для ввода ника игрока -->
+        <Grid x:Name="NickModalGrid" Grid.RowSpan="3" Background="#AA000000" Visibility="Collapsed">
+            <Border Background="#1C1E2A"
+                    BorderBrush="#383D54"
+                    BorderThickness="1.5"
+                    CornerRadius="16"
+                    Width="380"
+                    Padding="24"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center">
+                <StackPanel>
+                    <TextBlock Text="🌐 Скачать скин по нику" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,6"/>
+                    <TextBlock Text="Введите официальный никнейм игрока Minecraft:" FontSize="12" Foreground="#8C90A4" Margin="0,0,0,16"/>
+
+                    <TextBox x:Name="PlayerNickTextBox"
+                             Height="38"
+                             Background="#272A3C"
+                             Foreground="#FFFFFF"
+                             FontSize="14"
+                             BorderBrush="#3F4460"
+                             Padding="10,8"
+                             KeyDown="PlayerNickTextBox_KeyDown"/>
+
+                    <TextBlock x:Name="NickErrorText" Text="" Foreground="#FF5252" FontSize="11" Margin="0,4,0,0" Visibility="Collapsed"/>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Content="Отмена"
+                                Background="Transparent"
+                                Foreground="#A0A4B8"
+                                FontWeight="SemiBold"
+                                Padding="16,8"
+                                BorderThickness="0"
+                                Cursor="Hand"
+                                Click="BtnCancelNick_Click"/>
+                        <Button x:Name="BtnConfirmNick"
+                                Content="Скачать и примерить"
+                                Background="#FF4081"
+                                Foreground="#FFFFFF"
+                                FontWeight="Bold"
+                                Padding="16,8"
+                                Margin="8,0,0,0"
+                                Cursor="Hand"
+                                Click="BtnConfirmNick_Click">
+                            <Button.Resources>
+                                <Style TargetType="Border">
+                                    <Setter Property="CornerRadius" Value="8"/>
+                                </Style>
+                            </Button.Resources>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

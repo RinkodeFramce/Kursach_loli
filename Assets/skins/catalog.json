@@ -1,0 +1,272 @@
+[
+  {
+    "id": "loli_default",
+    "name": "Оригинал: Лоли в шарфике",
+    "category": "Аниме & Лоли",
+    "description": "Классический образ: милая девочка в бежевом кардигане и розовом клетчатом шарфе.",
+    "fileName": "loli_default.png",
+    "tags": ["оригинал", "лоли", "шарф", "уютная", "кардиган"],
+    "isFavorite": true
+  },
+  {
+    "id": "miku",
+    "name": "Хатсуне Мику (Hatsune Miku)",
+    "category": "Аниме & Лоли",
+    "description": "Легендарный вокалоид №01 с бирюзовыми хвостиками и футуристичной формой.",
+    "fileName": "miku.png",
+    "tags": ["мику", "miku", "вокалоид", "аниме", "хвостики", "бирюзовый"],
+    "isFavorite": true
+  },
+  {
+    "id": "rem",
+    "name": "Рем (Rem Re:Zero)",
+    "category": "Аниме & Лоли",
+    "description": "Преданная горничная с голубыми волосами и белой лентой из особняка Розваля.",
+    "fileName": "rem.png",
+    "tags": ["рем", "rem", "rezero", "горничная", "аниме", "голубые волосы"],
+    "isFavorite": true
+  },
+  {
+    "id": "anya",
+    "name": "Аня Форджер (Anya Forger)",
+    "category": "Аниме & Лоли",
+    "description": "Очаровательная телепатка с черными рожками-заколками из академии «Эдем».",
+    "fileName": "anya.png",
+    "tags": ["аня", "anya", "spyxfamily", "розовые волосы", "школьница"],
+    "isFavorite": true
+  },
+  {
+    "id": "nezuko",
+    "name": "Незуко Камадо (Nezuko)",
+    "category": "Аниме & Лоли",
+    "description": "Милая демонесса в традиционном розовом кимоно асаноха с бамбуковой трубкой.",
+    "fileName": "nezuko.png",
+    "tags": ["незуко", "клинок", "demonslayer", "кимоно", "аниме"],
+    "isFavorite": true
+  },
+  {
+    "id": "hutao",
+    "name": "Ху Тао (Hu Tao Genshin)",
+    "category": "Аниме & Лоли",
+    "description": "77-я управляющая ритуального бюро «Ваншэн» с цветком сливы на шляпе.",
+    "fileName": "hutao.png",
+    "tags": ["хутао", "hutao", "genshin", "геншин", "пиро", "шляпа"],
+    "isFavorite": true
+  },
+  {
+    "id": "chika",
+    "name": "Чика Фудживара (Chika)",
+    "category": "Аниме & Лоли",
+    "description": "Секретарь студсовета с черным бантиком, обожающая танцы и детективные игры.",
+    "fileName": "chika.png",
+    "tags": ["чика", "chika", "кагуя", "бантик", "розовый"],
+    "isFavorite": false
+  },
+  {
+    "id": "zerotwo",
+    "name": "Зеро Ту (002)",
+    "category": "Аниме & Лоли",
+    "description": "Элитный пилот с красными рожками в парадной военной форме Франкса.",
+    "fileName": "zerotwo.png",
+    "tags": ["зероту", "002", "рожки", "франкс", "красный"],
+    "isFavorite": false
+  },
+  {
+    "id": "maid_pink",
+    "name": "Розовая Горничная",
+    "category": "Милые & Каваи",
+    "description": "Нежное розовое платье горничной с кружевным фартучком и бантами.",
+    "fileName": "maid_pink.png",
+    "tags": ["горничная", "мейд", "розовый", "кружева", "каваи"],
+    "isFavorite": true
+  },
+  {
+    "id": "neko_chan",
+    "name": "Неко-тян (Кошачьи ушки)",
+    "category": "Милые & Каваи",
+    "description": "Кошечка с пушистыми ушками, ошейником с колокольчиком и полосатыми чулочками.",
+    "fileName": "neko_chan.png",
+    "tags": ["неко", "кошка", "ушки", "мяу", "колокольчик"],
+    "isFavorite": true
+  },
+  {
+    "id": "bunny_pastel",
+    "name": "Пастельный Зайчик",
+    "category": "Милые & Каваи",
+    "description": "Уютный мягкий наряд в лавандово-мятных тонах с длинными ушками кролика.",
+    "fileName": "bunny_pastel.png",
+    "tags": ["зайчик", "кролик", "пастель", "ушки", "нежный"],
+    "isFavorite": false
+  },
+  {
+    "id": "sakura_kimono",
+    "name": "Сакура Кимоно",
+    "category": "Милые & Каваи",
+    "description": "Праздничное японское кимоно с лепестками сакуры и золотым поясом оби.",
+    "fileName": "sakura_kimono.png",
+    "tags": ["сакура", "кимоно", "япония", "цветы", "весна"],
+    "isFavorite": false
+  },
+  {
+    "id": "strawberry_milk",
+    "name": "Клубничное Молоко",
+    "category": "Милые & Каваи",
+    "description": "Сладкий пастельный эстетичный скин с принтом клубники и молочных коктейлей.",
+    "fileName": "strawberry_milk.png",
+    "tags": ["клубника", "молоко", "эстетика", "розовый", "сладкий"],
+    "isFavorite": false
+  },
+  {
+    "id": "gothic_lolita",
+    "name": "Готическая Лолита",
+    "category": "Милые & Каваи",
+    "description": "Темное элегантное платье с черными кружевами, корсетом и викторианскими рюшами.",
+    "fileName": "gothic_lolita.png",
+    "tags": ["готика", "лолита", "черный", "кружева", "викторианский"],
+    "isFavorite": true
+  },
+  {
+    "id": "alex",
+    "name": "Классическая Алекс (Alex)",
+    "category": "Игры & Minecraft",
+    "description": "Официальная героиня Minecraft в зеленой тунике, коричневых брюках и сапогах.",
+    "fileName": "alex.png",
+    "tags": ["алекс", "alex", "майнкрафт", "классика", "рыжая"],
+    "isFavorite": false
+  },
+  {
+    "id": "steve",
+    "name": "Классический Стив (Steve)",
+    "category": "Игры & Minecraft",
+    "description": "Культовый персонаж Minecraft в бирюзовой футболке и синих джинсах.",
+    "fileName": "steve.png",
+    "tags": ["стив", "steve", "майнкрафт", "классика", "шахтер"],
+    "isFavorite": false
+  },
+  {
+    "id": "dream",
+    "name": "Дрим (Dream)",
+    "category": "Игры & Minecraft",
+    "description": "Знаменитый зеленый спидраннер в ярком худи с белой маской-смайликом.",
+    "fileName": "dream.png",
+    "tags": ["дрим", "dream", "маска", "зеленый", "спидран"],
+    "isFavorite": false
+  },
+  {
+    "id": "ender_girl",
+    "name": "Эндер-тян",
+    "category": "Игры & Minecraft",
+    "description": "Хуманизация Странника Края с фиолетовыми сияющими глазами и темным плащом.",
+    "fileName": "ender_girl.png",
+    "tags": ["эндер", "эндермен", "фиолетовый", "край", "телепорт"],
+    "isFavorite": true
+  },
+  {
+    "id": "creeper_girl",
+    "name": "Крипер в худи",
+    "category": "Игры & Minecraft",
+    "description": "Милая девушка в зеленом пиксельном худи с эмблемой крипера на капюшоне.",
+    "fileName": "creeper_girl.png",
+    "tags": ["крипер", "худи", "зеленый", "майнкрафт", "бум"],
+    "isFavorite": false
+  },
+  {
+    "id": "diamond_knight",
+    "name": "Алмазная Броня",
+    "category": "Игры & Minecraft",
+    "description": "Сияющий комплект алмазного снаряжения с зачарованными переливами.",
+    "fileName": "diamond_knight.png",
+    "tags": ["алмаз", "броня", "рыцарь", "синий", "защита"],
+    "isFavorite": false
+  },
+  {
+    "id": "panda_kigurumi",
+    "name": "Кигуруми Панда",
+    "category": "Уютные & Кигуруми",
+    "description": "Теплый плюшевый комбинезон черно-белой панды с мягкими ушками на капюшоне.",
+    "fileName": "panda_kigurumi.png",
+    "tags": ["панда", "кигуруми", "плюш", "уютный", "пижама"],
+    "isFavorite": true
+  },
+  {
+    "id": "winter_cozy",
+    "name": "Зимний Свитер",
+    "category": "Уютные & Кигуруми",
+    "description": "Шерстяной оверсайз свитер со скандинавскими узорами снежинок и вязаные гетры.",
+    "fileName": "winter_cozy.png",
+    "tags": ["зима", "свитер", "снежинки", "шерсть", "тепло"],
+    "isFavorite": false
+  },
+  {
+    "id": "sleepy_cloud",
+    "name": "Сонная Пижама",
+    "category": "Уютные & Кигуруми",
+    "description": "Шелковая небесно-голубая пижама с пушистыми белыми облачками и тапочками.",
+    "fileName": "sleepy_cloud.png",
+    "tags": ["пижама", "сон", "облака", "голубой", "кровать"],
+    "isFavorite": false
+  },
+  {
+    "id": "froggy_onesie",
+    "name": "Лягушонок Кигуруми",
+    "category": "Уютные & Кигуруми",
+    "description": "Забавный зеленый костюмчик лягушки с большими круглыми глазами на макушке.",
+    "fileName": "froggy_onesie.png",
+    "tags": ["лягушка", "кигуруми", "зеленый", "смешной", "уют"],
+    "isFavorite": false
+  },
+  {
+    "id": "angel_light",
+    "name": "Ангел Света",
+    "category": "Фэнтези & Магия",
+    "description": "Белоснежное одеяние с золотой каймой, нимбом и легкими перьевыми крылышками.",
+    "fileName": "angel_light.png",
+    "tags": ["ангел", "крылья", "белый", "нимб", "свет"],
+    "isFavorite": true
+  },
+  {
+    "id": "demon_succubus",
+    "name": "Маленький Демон",
+    "category": "Фэнтези & Магия",
+    "description": "Озорная демонесса с темными крылышками, острыми рожками и хвостиком-стрелкой.",
+    "fileName": "demon_succubus.png",
+    "tags": ["демон", "рожки", "хвостик", "черный", "магия"],
+    "isFavorite": true
+  },
+  {
+    "id": "kitsune_fox",
+    "name": "Лисичка Кицунэ",
+    "category": "Фэнтези & Магия",
+    "description": "Дух священной лисы с пушистым золотистым хвостом и маской кицунэ сбоку.",
+    "fileName": "kitsune_fox.png",
+    "tags": ["кицунэ", "лиса", "хвост", "япония", "дух"],
+    "isFavorite": true
+  },
+  {
+    "id": "forest_elf",
+    "name": "Лесная Эльфийка",
+    "category": "Фэнтези & Магия",
+    "description": "Изумрудная мантия следопыта с цветочным венком и серебряной тесьмой.",
+    "fileName": "forest_elf.png",
+    "tags": ["эльф", "лес", "зеленый", "магия", "венок"],
+    "isFavorite": false
+  },
+  {
+    "id": "ice_princess",
+    "name": "Снежная Принцесса",
+    "category": "Фэнтези & Магия",
+    "description": "Мерцающее платье цвета северного сияния с хрустальной ледяной тиарой.",
+    "fileName": "ice_princess.png",
+    "tags": ["лед", "принцесса", "корона", "кристалл", "холод"],
+    "isFavorite": false
+  },
+  {
+    "id": "cyber_neon",
+    "name": "Киберпанк Неон",
+    "category": "Фэнтези & Магия",
+    "description": "Неоновый костюм хакера с кибер-наушниками и светящимися фиолетовыми линиями.",
+    "fileName": "cyber_neon.png",
+    "tags": ["киберпанк", "неон", "будущее", "наушники", "фиолетовый"],
+    "isFavorite": true
+  }
+]

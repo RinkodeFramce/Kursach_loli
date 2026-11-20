@@ -20,5 +20,20 @@ public partial class App : System.Windows.Application
         };
 
         base.OnStartup(e);
+
+        if (e.Args.Length > 0 && (e.Args[0].Equals("--wardrobe", StringComparison.OrdinalIgnoreCase) || 
+                                  e.Args[0].Equals("-wardrobe", StringComparison.OrdinalIgnoreCase) || 
+                                  e.Args[0].Equals("/wardrobe", StringComparison.OrdinalIgnoreCase)))
+        {
+            var wardrobe = new WardrobeWindow();
+            this.MainWindow = wardrobe;
+            wardrobe.Show();
+        }
+        else
+        {
+            var mainWindow = new MainWindow();
+            this.MainWindow = mainWindow;
+            mainWindow.Show();
+        }
     }
 }

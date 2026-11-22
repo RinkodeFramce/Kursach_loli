@@ -45,6 +45,7 @@ public class SkinItem : INotifyPropertyChanged
     }
 
     public BitmapSource? ChibiPreview { get; set; }
+    public BitmapSource? FrontPreview { get; set; }
     public BitmapSource? FacePreview { get; set; }
     public BitmapSource? ClassicPreview { get; set; }
     public BitmapSource? RawTexture { get; set; }

@@ -90,6 +90,7 @@
                 <MenuItem Header="200% (Большой)" Click="MenuScale_Click" Tag="2.0"/>
             </MenuItem>
             <MenuItem Header="👗 Открыть гардероб" Click="MenuWardrobe_Click"/>
+            <MenuItem x:Name="MenuView34Toggle" Header="📐 Ракурс: 3/4 View (nogard.dev)" IsCheckable="True" IsChecked="True" Click="MenuView34Toggle_Click"/>
             <MenuItem x:Name="MenuTopmost" Header="Поверх всех окон" IsCheckable="True" IsChecked="True" Click="MenuTopmost_Click"/>
             <MenuItem Header="Посадить на панель задач" Click="MenuResetPos_Click"/>
             <MenuItem Header="Скрыть в трей" Click="MenuHideToTray_Click"/>

@@ -112,6 +112,7 @@ public partial class WardrobeWindow : Window
 
         BitmapSource? src = _currentViewMode switch
         {
+            "front" => _selectedSkin.FrontPreview,
             "classic" => _selectedSkin.ClassicPreview,
             "texture" => _selectedSkin.RawTexture,
             _ => _selectedSkin.ChibiPreview
@@ -188,14 +189,16 @@ public partial class WardrobeWindow : Window
         {
             _currentViewMode = mode;
 
-            BtnViewChibi.Background = (mode == "chibi") ? new SolidColorBrush(Color.FromRgb(255, 64, 129)) : new SolidColorBrush(Color.FromRgb(38, 41, 58));
-            BtnViewChibi.Foreground = (mode == "chibi") ? Brushes.White : new SolidColorBrush(Color.FromRgb(160, 164, 184));
+            void StyleBtn(Button b, bool active)
+            {
+                b.Background = active ? new SolidColorBrush(Color.FromRgb(255, 64, 129)) : new SolidColorBrush(Color.FromRgb(38, 41, 58));
+                b.Foreground = active ? Brushes.White : new SolidColorBrush(Color.FromRgb(160, 164, 184));
+            }
 
-            BtnViewClassic.Background = (mode == "classic") ? new SolidColorBrush(Color.FromRgb(255, 64, 129)) : new SolidColorBrush(Color.FromRgb(38, 41, 58));
-            BtnViewClassic.Foreground = (mode == "classic") ? Brushes.White : new SolidColorBrush(Color.FromRgb(160, 164, 184));
-
-            BtnViewTexture.Background = (mode == "texture") ? new SolidColorBrush(Color.FromRgb(255, 64, 129)) : new SolidColorBrush(Color.FromRgb(38, 41, 58));
-            BtnViewTexture.Foreground = (mode == "texture") ? Brushes.White : new SolidColorBrush(Color.FromRgb(160, 164, 184));
+            StyleBtn(BtnViewChibi, mode == "chibi");
+            StyleBtn(BtnViewFront, mode == "front");
+            StyleBtn(BtnViewClassic, mode == "classic");
+            StyleBtn(BtnViewTexture, mode == "texture");
 
             UpdateInspectorPreviewImage();
         }

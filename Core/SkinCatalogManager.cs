@@ -193,6 +193,7 @@ public class SkinCatalogManager
             {
                 using var bmp = new Bitmap(skin.FilePath);
                 skin.ChibiPreview = SkinRenderer.RenderChibiPreview(bmp);
+                skin.FrontPreview = SkinRenderer.RenderChibiFrontPreview(bmp);
                 skin.FacePreview = SkinRenderer.RenderFacePreview(bmp);
                 skin.ClassicPreview = SkinRenderer.RenderClassicPreview(bmp);
                 skin.RawTexture = SkinRenderer.ToBitmapSource(bmp);

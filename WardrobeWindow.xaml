@@ -299,9 +299,10 @@
 
                     <!-- Шапка инспектора: Переключатель режима превью -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                        <Button x:Name="BtnViewChibi" Content="🧸 Чиби" Background="#FF4081" Foreground="#FFFFFF" FontWeight="Bold" Padding="12,5" Margin="0,0,6,0" Click="BtnViewMode_Click" Tag="chibi"/>
-                        <Button x:Name="BtnViewClassic" Content="🧍 Классика" Background="#26293A" Foreground="#A0A4B8" Padding="12,5" Margin="0,0,6,0" Click="BtnViewMode_Click" Tag="classic"/>
-                        <Button x:Name="BtnViewTexture" Content="📜 Текстура" Background="#26293A" Foreground="#A0A4B8" Padding="12,5" Click="BtnViewMode_Click" Tag="texture"/>
+                        <Button x:Name="BtnViewChibi" Content="🧸 Чиби 3/4" Background="#FF4081" Foreground="#FFFFFF" FontWeight="Bold" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="chibi"/>
+                        <Button x:Name="BtnViewFront" Content="🎀 Фас 2D" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="front"/>
+                        <Button x:Name="BtnViewClassic" Content="🧍 3D" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="classic"/>
+                        <Button x:Name="BtnViewTexture" Content="📜 Скин" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Click="BtnViewMode_Click" Tag="texture"/>
                     </StackPanel>
 
                     <!-- Большое превью выбранного скина -->

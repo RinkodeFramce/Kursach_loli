@@ -108,11 +108,12 @@ public partial class MainWindow : Window
         ResetToTaskbar();
         InitTrayIcon();
 
-        // Восстанавливаем сохраненный скин
+        // Восстанавливаем сохраненный скин и режим 3/4 View
+        MenuView34Toggle.IsChecked = SpriteSheetManager.Instance.Use34View;
         var activeSkin = SkinCatalogManager.Instance.ActiveSkin;
+        SpriteSheetManager.Instance.SetActiveSkin(activeSkin);
         if (activeSkin != null && !activeSkin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
         {
-            SpriteSheetManager.Instance.SetActiveSkin(activeSkin);
             MenuCurrentSkin.Header = $"👗 Наряд: {activeSkin.Name}";
         }
 
@@ -941,6 +942,13 @@ public partial class MainWindow : Window
     {
         this.Visibility = Visibility.Collapsed;
         _notifyIcon?.ShowBalloonTip(1500, "🌸 Loli_doll", "Персонаж спрятан в системный трей. Кликните дважды, чтобы вернуть.", Forms.ToolTipIcon.Info);
+    }
+
+    private void MenuView34Toggle_Click(object sender, RoutedEventArgs e)
+    {
+        SpriteSheetManager.Instance.Use34View = MenuView34Toggle.IsChecked;
+        _controller.ChangeState(new SittingIdleState(_controller));
+        ShowNotification("📐 Ракурс чиби", MenuView34Toggle.IsChecked ? "Включен 3/4 View (nogard.dev стиль) ✨" : "Включен плоский 2D фас 🎀");
     }
 
     private void MenuTopmost_Click(object sender, RoutedEventArgs e)

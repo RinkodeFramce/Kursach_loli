@@ -24,6 +24,7 @@ public class SpriteSheetManager
     private readonly Dictionary<string, AnimationClip> _clips = new(StringComparer.OrdinalIgnoreCase);
     private SkinItem? _activeSkin;
     private Dictionary<string, AnimationClip> _customClips = new(StringComparer.OrdinalIgnoreCase);
+    private bool _use34View = true;
 
     public int CellWidth { get; private set; } = 65;
     public int CellHeight { get; private set; } = 54; // Обрезаем снизу лишнюю пустоту до уровня пола
@@ -33,12 +34,48 @@ public class SpriteSheetManager
 
     public SkinItem? ActiveSkin => _activeSkin;
 
+    public bool Use34View
+    {
+        get => _use34View;
+        set
+        {
+            if (_use34View != value)
+            {
+                _use34View = value;
+                SetActiveSkin(_activeSkin);
+            }
+        }
+    }
+
     public void SetActiveSkin(SkinItem? skin)
     {
         _activeSkin = skin;
         _customClips.Clear();
 
-        if (skin != null && !skin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
+        if (_use34View)
+        {
+            try
+            {
+                string skinPath = skin?.FilePath ?? "";
+                if (string.IsNullOrEmpty(skinPath) || !File.Exists(skinPath))
+                {
+                    skinPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "skins", "loli_default.png");
+                    if (!File.Exists(skinPath))
+                        skinPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "skin.png");
+                }
+
+                if (File.Exists(skinPath))
+                {
+                    using var bmp = new System.Drawing.Bitmap(skinPath);
+                    _customClips = SkinRenderer.GenerateSkinAnimationClips(bmp);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Ошибка генерации 3/4 клипов: {ex.Message}");
+            }
+        }
+        else if (skin != null && !skin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
         {
             try
             {

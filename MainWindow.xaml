@@ -1,4 +1,4 @@
-﻿<Window x:Class="Loli_doll.MainWindow"
+<Window x:Class="Loli_doll.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -28,20 +28,12 @@
             <MenuItem x:Name="MenuStatus" Header="Состояние: Загрузка..." IsEnabled="False"/>
             <MenuItem x:Name="MenuAffection" Header="💖 Счастье: 80% | Ур. 1 (Знакомый)" IsEnabled="False"/>
             <Separator/>
-            <MenuItem Header="❤️ Погладить" Click="MenuPet_Click" FontWeight="SemiBold"/>
             <MenuItem Header="🍴 Покормить">
                 <MenuItem Header="🍎 Сочное яблоко" Click="MenuFeed_Click" Tag="apple"/>
                 <MenuItem Header="🍪 Сладкое печенье" Click="MenuFeed_Click" Tag="cookie"/>
                 <MenuItem Header="🎂 Кусочек торта" Click="MenuFeed_Click" Tag="cake"/>
             </MenuItem>
-            <MenuItem Header="👗 Гардероб (Каталог скинов)" Click="MenuWardrobe_Click" FontWeight="Bold"/>
             <MenuItem x:Name="MenuSleepItem" Header="💤 Уложить спать" Click="MenuSleepToggle_Click"/>
-            <MenuItem Header="🌸 Проверить желание (Тест)" Click="MenuTestWish_Click"/>
-            <Separator/>
-            <MenuItem Header="Интеграция с Windows">
-                <MenuItem x:Name="MenuMusicReaction" Header="🎵 Реагировать на музыку" IsCheckable="True" IsChecked="True" Click="MenuMusicReaction_Click"/>
-                <MenuItem x:Name="MenuTypingReaction" Header="⌨️ Подбадривать при наборе текста" IsCheckable="True" IsChecked="True" Click="MenuTypingReaction_Click"/>
-            </MenuItem>
             <MenuItem x:Name="MenuAnimations" Header="Анимации">
                 <MenuItem x:Name="MenuLvl1Group" Header="🌸 Уровень 1 (Знакомый)">
                     <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
@@ -77,24 +69,10 @@
                     <MenuItem Header="Радужный бег (Rainbow)" Click="MenuPlayAnim_Click" Tag="rainbowgallop"/>
                 </MenuItem>
             </MenuItem>
-            <MenuItem Header="⚙️ Прогресс дружбы">
-                <MenuItem x:Name="MenuExpInfo" Header="Опыт: 0 / 150 XP" IsEnabled="False"/>
-                <MenuItem Header="🔄 Сбросить прогресс до 1 уровня" Click="MenuResetProgress_Click"/>
-            </MenuItem>
-            <MenuItem Header="Размер">
-                <MenuItem Header="50% (Мини)" Click="MenuScale_Click" Tag="0.5"/>
-                <MenuItem Header="75%" Click="MenuScale_Click" Tag="0.75"/>
-                <MenuItem Header="100% (Обычный)" Click="MenuScale_Click" Tag="1.0"/>
-                <MenuItem Header="125%" Click="MenuScale_Click" Tag="1.25"/>
-                <MenuItem Header="150%" Click="MenuScale_Click" Tag="1.5"/>
-                <MenuItem Header="200% (Большой)" Click="MenuScale_Click" Tag="2.0"/>
-            </MenuItem>
-            <MenuItem Header="👗 Открыть гардероб" Click="MenuWardrobe_Click"/>
-            <MenuItem x:Name="MenuView34Toggle" Header="📐 Ракурс: 3/4 View (nogard.dev)" IsCheckable="True" IsChecked="True" Click="MenuView34Toggle_Click"/>
-            <MenuItem x:Name="MenuViewMirrorToggle" Header="↔️ Направление: 4/3 (Влево / Отзеркалить)" IsCheckable="True" IsChecked="False" Click="MenuViewMirrorToggle_Click"/>
+            <Separator/>
+            <MenuItem Header="👗 Открыть гардероб" Click="MenuWardrobe_Click" FontWeight="Bold"/>
             <MenuItem Header="⚙️ Настройки..." Click="MenuSettings_Click" FontWeight="Bold"/>
-            <MenuItem x:Name="MenuTopmost" Header="Поверх всех окон" IsCheckable="True" IsChecked="True" Click="MenuTopmost_Click"/>
-            <MenuItem Header="Посадить на панель задач" Click="MenuResetPos_Click"/>
+            <Separator/>
             <MenuItem Header="Скрыть в трей" Click="MenuHideToTray_Click"/>
             <Separator/>
             <MenuItem Header="Выход" Click="MenuExit_Click"/>

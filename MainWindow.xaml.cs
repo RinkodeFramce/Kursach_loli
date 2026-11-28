@@ -252,7 +252,7 @@ public partial class MainWindow : Window
             {
                 mi.Checked = !mi.Checked;
                 this.Topmost = mi.Checked;
-                MenuTopmost.IsChecked = mi.Checked;
+                SettingsManager.Instance.UpdateTopmost(mi.Checked);
             }
         })
         {
@@ -597,16 +597,6 @@ public partial class MainWindow : Window
         _controller.ToggleSleep();
     }
 
-    private void MenuMusicReaction_Click(object sender, RoutedEventArgs e)
-    {
-        AudioMonitor.Instance.IsEnabled = MenuMusicReaction.IsChecked;
-    }
-
-    private void MenuTypingReaction_Click(object sender, RoutedEventArgs e)
-    {
-        TypingMonitor.Instance.IsEnabled = MenuTypingReaction.IsChecked;
-    }
-
     private void MenuSkinHelp_Click(object sender, RoutedEventArgs e)
     {
         _notifyIcon?.ShowBalloonTip(3000, "🌸 Смена скина", "Перетащите любой файл skin.png или chibi-spritesheet.png прямо на окно питомца!", Forms.ToolTipIcon.Info);
@@ -857,7 +847,6 @@ public partial class MainWindow : Window
         MenuCurrentSkin.Header = $"👗 Наряд: {activeSkinName}";
         MenuStatus.Header = $"Состояние: {state.Name}{wishNote}";
         MenuAffection.Header = $"💖 {hapBar} | Ур. {lvl} ({lvlTitle}) {AffectionManager.Instance.GetProgressString()}";
-        MenuExpInfo.Header = (lvl >= 5) ? "Опыт: МАКСИМАЛЬНЫЙ УРОВЕНЬ 👑" : $"Опыт: {AffectionManager.Instance.Experience} / {AffectionManager.Instance.ExpForNextLevel} XP";
         MenuSleepItem.Header = (_controller.CurrentState is SleepingState) ? "⏰ Разбудить" : "💤 Уложить спать";
 
         // Полностью удаляем всплывающий тултип при наведении на персонажа
@@ -974,23 +963,6 @@ public partial class MainWindow : Window
         _notifyIcon?.ShowBalloonTip(1500, "🌸 Loli_doll", "Персонаж спрятан в системный трей. Кликните дважды, чтобы вернуть.", Forms.ToolTipIcon.Info);
     }
 
-    private void MenuView34Toggle_Click(object sender, RoutedEventArgs e)
-    {
-        bool use34 = MenuView34Toggle.IsChecked;
-        SettingsManager.Instance.UpdateUse34View(use34);
-        ApplySettings();
-        _controller.ChangeState(new SittingIdleState(_controller));
-        ShowNotification("📐 Ракурс чиби", use34 ? "Включен 3/4 View (nogard.dev стиль) ✨" : "Включен плоский 2D фас 🎀");
-    }
-
-    private void MenuViewMirrorToggle_Click(object sender, RoutedEventArgs e)
-    {
-        bool mirrored = MenuViewMirrorToggle.IsChecked;
-        SettingsManager.Instance.UpdateIsMirrored(mirrored);
-        ApplySettings();
-        ShowNotification("↔️ Направление взгляда", mirrored ? "Включен 4/3 View (смотрит влево / отзеркалено) 🎀" : "Включен 3/4 View (смотрит вправо) ✨");
-    }
-
     private void MenuSettings_Click(object sender, RoutedEventArgs e)
     {
         OpenSettings();
@@ -1021,39 +993,25 @@ public partial class MainWindow : Window
 
         // 2. Поверх окон
         this.Topmost = settings.Topmost;
-        if (MenuTopmost != null) MenuTopmost.IsChecked = settings.Topmost;
 
         // 3. Ракурс 3/4 View
         SpriteSheetManager.Instance.Use34View = settings.Use34View;
-        if (MenuView34Toggle != null) MenuView34Toggle.IsChecked = settings.Use34View;
 
         // 4. Отражение 3/4 ⟷ 4/3 View
         if (PetImageFlipTransform != null)
         {
             PetImageFlipTransform.ScaleX = settings.IsMirrored ? -1.0 : 1.0;
         }
-        if (MenuViewMirrorToggle != null)
-        {
-            MenuViewMirrorToggle.IsChecked = settings.IsMirrored;
-        }
 
         // 5. Интеграция с Windows
         AudioMonitor.Instance.IsEnabled = settings.MusicReaction;
-        if (MenuMusicReaction != null) MenuMusicReaction.IsChecked = settings.MusicReaction;
-
         TypingMonitor.Instance.IsEnabled = settings.TypingReaction;
-        if (MenuTypingReaction != null) MenuTypingReaction.IsChecked = settings.TypingReaction;
     }
 
     public void ResetPosition()
     {
         if (this.Visibility != Visibility.Visible) this.Visibility = Visibility.Visible;
         ResetToTaskbar();
-    }
-
-    private void MenuTopmost_Click(object sender, RoutedEventArgs e)
-    {
-        this.Topmost = MenuTopmost.IsChecked;
     }
 
     private void MenuExit_Click(object sender, RoutedEventArgs e)

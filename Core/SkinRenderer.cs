@@ -83,7 +83,7 @@ public static class SkinRenderer
         "hatSide", "hatFront"
     };
 
-    // 2. 3/4 сидячая поза (ножки вытянуты вперед со смотрящими на зрителя подошвами)
+    // 2. 3/4 сидячая поза
     private static readonly Dictionary<string, PartDef> Q_SIT_PARTS = new(StringComparer.OrdinalIgnoreCase)
     {
         { "lArmSideHid",    new PartDef(new[] { 32, 52, 4, 12 }, new[] { 48, 52, 4, 12 }, new[] { 16, 17, 3, 10 }, 0, false, SIDE_SHADE, true, false) },
@@ -113,6 +113,32 @@ public static class SkinRenderer
         "headSide", "headFront",
         "hatSide", "hatFront"
     };
+
+    // 3. Боковой ракурс (Side Right для вращения Spin)
+    private static readonly Dictionary<string, PartDef> Q_SIDE_PARTS = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "bodySide",  new PartDef(new[] { 16, 20, 4, 12 }, new[] { 16, 36, 4, 12 }, new[] { 8, 17, 8, 10 }, 0, false, 1.0f, false, false) },
+        { "rLegSide",  new PartDef(new[] { 0, 20, 4, 12 },  new[] { 0, 36, 4, 12 },  new[] { 9, 27, 6, 6 }, 0, false, 1.0f, false, false) },
+        { "rArmSide",  new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 9, 17, 6, 10 }, 0, false, 1.0f, false, false) },
+        { "headSide",  new PartDef(new[] { 0, 8, 8, 8 },    new[] { 32, 8, 8, 8 },   new[] { 4, 1, 16, 16 }, 0, false, 1.0f, false, false) },
+        { "hatSide",   new PartDef(null,                    new[] { 32, 8, 8, 8 },   new[] { 3, 0, 18, 18 }, 0, false, 1.0f, false, true) }
+    };
+
+    private static readonly string[] SIDE_ORDER = { "bodySide", "rLegSide", "rArmSide", "headSide", "hatSide" };
+
+    // 4. Вид сзади (Back для вращения Spin)
+    private static readonly Dictionary<string, PartDef> Q_BACK_PARTS = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { "lArmBack",  new PartDef(new[] { 44, 52, 4, 12 }, new[] { 60, 52, 4, 12 }, new[] { 4, 17, 4, 10 }, 0, false, 1.0f, false, false) },
+        { "rArmBack",  new PartDef(new[] { 52, 20, 4, 12 }, new[] { 52, 36, 4, 12 }, new[] { 16, 17, 4, 10 }, 0, false, 1.0f, false, false) },
+        { "lLegBack",  new PartDef(new[] { 28, 52, 4, 12 }, new[] { 12, 52, 4, 12 }, new[] { 7, 27, 5, 6 }, 0, false, 1.0f, false, false) },
+        { "rLegBack",  new PartDef(new[] { 12, 20, 4, 12 }, new[] { 12, 36, 4, 12 }, new[] { 12, 27, 5, 6 }, 0, false, 1.0f, false, false) },
+        { "bodyBack",  new PartDef(new[] { 32, 20, 8, 12 }, new[] { 32, 36, 8, 12 }, new[] { 7, 17, 10, 10 }, 0, false, 1.0f, false, false) },
+        { "headBack",  new PartDef(new[] { 24, 8, 8, 8 },   new[] { 56, 8, 8, 8 },   new[] { 4, 1, 16, 16 }, 0, false, 1.0f, false, false) },
+        { "hatBack",   new PartDef(null,                    new[] { 56, 8, 8, 8 },   new[] { 3, 0, 18, 18 }, 0, false, 1.0f, false, true) }
+    };
+
+    private static readonly string[] BACK_ORDER = { "lLegBack", "rLegBack", "bodyBack", "lArmBack", "rArmBack", "headBack", "hatBack" };
 
     #endregion
 
@@ -146,6 +172,19 @@ public static class SkinRenderer
         return arr;
     }
 
+    public static uint[] MirrorCanvasHorizontal(uint[] canvas, int w, int h)
+    {
+        uint[] mirrored = new uint[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                mirrored[y * w + (w - 1 - x)] = canvas[y * w + x];
+            }
+        }
+        return mirrored;
+    }
+
     #endregion
 
     #region 3/4 Engine Core Drawing
@@ -161,7 +200,9 @@ public static class SkinRenderer
         int headDy = 0,
         int bodyDy = 0,
         bool blush = false,
-        bool sleepEyes = false)
+        bool sleepEyes = false,
+        bool mirrorHorizontal = false,
+        Action<uint[], int, int>? decorator = null)
     {
         uint[] canvas = new uint[canvasW * canvasH];
 
@@ -198,9 +239,25 @@ public static class SkinRenderer
 
             int sx = srcBox[0], sy = srcBox[1], sw = srcBox[2], sh = srcBox[3];
 
+            // Проверка границ скина (для старых 64x32 скинов без нижних конечностей)
+            if (sx + sw > skinW || sy + sh > skinH)
+            {
+                // Для левой руки/ноги на 64x32 используем зеркальную правую
+                if (sy >= 32 && skinH <= 32)
+                {
+                    sy -= 32;
+                }
+                else
+                {
+                    continue;
+                }
+            }
+
             bool hasOver = (p.Over != null && p.Base != null);
             int ox = hasOver ? p.Over![0] : 0;
             int oy = hasOver ? p.Over![1] : 0;
+            if (hasOver && (ox + sw > skinW || oy + sh > skinH))
+                hasOver = false;
 
             int rot = p.Rot;
             bool swapped = (rot == 90 || rot == 270);
@@ -245,6 +302,8 @@ public static class SkinRenderer
                     int px = sx + st[Ot];
                     int py = sy + fr[Et];
 
+                    if (px < 0 || px >= skinW || py < 0 || py >= skinH) continue;
+
                     uint basePx = (uint)skinPixels[py * skinW + px];
                     byte a = (byte)((basePx >> 24) & 0xFF);
                     byte r = (byte)((basePx >> 16) & 0xFF);
@@ -255,27 +314,30 @@ public static class SkinRenderer
                     {
                         int opx = ox + st[Ot];
                         int opy = oy + fr[Et];
-                        uint overPx = (uint)skinPixels[opy * skinW + opx];
-                        byte oa = (byte)((overPx >> 24) & 0xFF);
-                        if (oa >= 128)
+                        if (opx >= 0 && opx < skinW && opy >= 0 && opy < skinH)
                         {
-                            byte or = (byte)((overPx >> 16) & 0xFF);
-                            byte og = (byte)((overPx >> 8) & 0xFF);
-                            byte ob = (byte)(overPx & 0xFF);
+                            uint overPx = (uint)skinPixels[opy * skinW + opx];
+                            byte oa = (byte)((overPx >> 24) & 0xFF);
+                            if (oa >= 128)
+                            {
+                                byte or = (byte)((overPx >> 16) & 0xFF);
+                                byte og = (byte)((overPx >> 8) & 0xFF);
+                                byte ob = (byte)(overPx & 0xFF);
 
-                            float s = oa / 255.0f;
-                            if (a >= 128)
-                            {
-                                r = (byte)Math.Min(255, (int)Math.Round(r + (or - r) * s));
-                                g = (byte)Math.Min(255, (int)Math.Round(g + (og - g) * s));
-                                b = (byte)Math.Min(255, (int)Math.Round(b + (ob - b) * s));
-                            }
-                            else
-                            {
-                                r = or;
-                                g = og;
-                                b = ob;
-                                a = oa;
+                                float s = oa / 255.0f;
+                                if (a >= 128)
+                                {
+                                    r = (byte)Math.Min(255, (int)Math.Round(r + (or - r) * s));
+                                    g = (byte)Math.Min(255, (int)Math.Round(g + (og - g) * s));
+                                    b = (byte)Math.Min(255, (int)Math.Round(b + (ob - b) * s));
+                                }
+                                else
+                                {
+                                    r = or;
+                                    g = og;
+                                    b = ob;
+                                    a = oa;
+                                }
                             }
                         }
                     }
@@ -310,6 +372,15 @@ public static class SkinRenderer
             ApplySleepEyes(canvas, canvasW, canvasH, dxOffset, dyOffset + headDy);
         }
 
+        // Если запрошено отзеркаливание холста (4/3 View)
+        if (mirrorHorizontal)
+        {
+            canvas = MirrorCanvasHorizontal(canvas, canvasW, canvasH);
+        }
+
+        // Пользовательский пиксельный декоратор (предметы, частицы, короны)
+        decorator?.Invoke(canvas, canvasW, canvasH);
+
         return canvas;
     }
 
@@ -330,9 +401,9 @@ public static class SkinRenderer
                     byte er = (byte)((existing >> 16) & 0xFF);
                     byte eg = (byte)((existing >> 8) & 0xFF);
                     byte eb = (byte)(existing & 0xFF);
-                    byte nr = (byte)Math.Min(255, er + 40);
-                    byte ng = (byte)Math.Max(0, eg - 20);
-                    byte nb = (byte)Math.Min(255, eb + 15);
+                    byte nr = (byte)Math.Min(255, er + 50);
+                    byte ng = (byte)Math.Max(0, eg - 25);
+                    byte nb = (byte)Math.Min(255, eb + 20);
                     canvas[cy * w + cx] = 0xFF000000 | ((uint)nr << 16) | ((uint)ng << 8) | nb;
                 }
             }
@@ -365,9 +436,11 @@ public static class SkinRenderer
         int bodyDy = 0,
         bool blush = false,
         bool sleepEyes = false,
+        bool mirrorHorizontal = false,
+        Action<uint[], int, int>? decorator = null,
         int scale = 1)
     {
-        uint[] raw = RenderRaw34(skin, parts, order, CHIBI_GRID_W, CHIBI_GRID_H, 0, 0, headDy, bodyDy, blush, sleepEyes);
+        uint[] raw = RenderRaw34(skin, parts, order, CHIBI_GRID_W, CHIBI_GRID_H, 0, 0, headDy, bodyDy, blush, sleepEyes, mirrorHorizontal, decorator);
 
         int[] dstPixels = new int[outW * outH];
 
@@ -411,18 +484,152 @@ public static class SkinRenderer
 
     #endregion
 
+    #region Pixel Decorators (Предметы и Эффекты)
+
+    public static void DrawPixel(uint[] canvas, int w, int h, int x, int y, uint color)
+    {
+        if (x >= 0 && x < w && y >= 0 && y < h)
+        {
+            uint a = (color >> 24) & 0xFF;
+            if (a == 255)
+            {
+                canvas[y * w + x] = color;
+            }
+            else if (a > 0)
+            {
+                uint ex = canvas[y * w + x];
+                byte ea = (byte)((ex >> 24) & 0xFF);
+                if (ea == 0)
+                {
+                    canvas[y * w + x] = color;
+                }
+                else
+                {
+                    byte er = (byte)((ex >> 16) & 0xFF);
+                    byte eg = (byte)((ex >> 8) & 0xFF);
+                    byte eb = (byte)(ex & 0xFF);
+                    byte nr = (byte)((color >> 16) & 0xFF);
+                    byte ng = (byte)((color >> 8) & 0xFF);
+                    byte nb = (byte)(color & 0xFF);
+                    float s = a / 255f;
+                    byte fr = (byte)(er + (nr - er) * s);
+                    byte fg = (byte)(eg + (ng - eg) * s);
+                    byte fb = (byte)(eb + (nb - eb) * s);
+                    canvas[y * w + x] = 0xFF000000 | ((uint)fr << 16) | ((uint)fg << 8) | fb;
+                }
+            }
+        }
+    }
+
+    public static void DrawSparkleStar(uint[] canvas, int w, int h, int cx, int cy, uint starColor = 0xFFFFD700)
+    {
+        DrawPixel(canvas, w, h, cx, cy, 0xFFFFFFFF);
+        DrawPixel(canvas, w, h, cx - 1, cy, starColor);
+        DrawPixel(canvas, w, h, cx + 1, cy, starColor);
+        DrawPixel(canvas, w, h, cx, cy - 1, starColor);
+        DrawPixel(canvas, w, h, cx, cy + 1, starColor);
+    }
+
+    public static void DrawGoldenApple(uint[] canvas, int w, int h, int cx, int cy)
+    {
+        // 4x4 золотое яблочко
+        uint gold1 = 0xFFFFD700;
+        uint gold2 = 0xFFFFA000;
+        uint leaf = 0xFF00E676;
+        uint stem = 0xFF6D4C41;
+
+        DrawPixel(canvas, w, h, cx + 1, cy - 2, leaf);
+        DrawPixel(canvas, w, h, cx, cy - 1, stem);
+
+        DrawPixel(canvas, w, h, cx - 1, cy, gold1);
+        DrawPixel(canvas, w, h, cx, cy, 0xFFFFFFFF); // Блик
+        DrawPixel(canvas, w, h, cx + 1, cy, gold1);
+        DrawPixel(canvas, w, h, cx + 2, cy, gold2);
+
+        DrawPixel(canvas, w, h, cx - 1, cy + 1, gold1);
+        DrawPixel(canvas, w, h, cx, cy + 1, gold1);
+        DrawPixel(canvas, w, h, cx + 1, cy + 1, gold2);
+        DrawPixel(canvas, w, h, cx + 2, cy + 1, gold2);
+
+        DrawPixel(canvas, w, h, cx, cy + 2, gold2);
+        DrawPixel(canvas, w, h, cx + 1, cy + 2, gold2);
+    }
+
+    public static void DrawPotionBottle(uint[] canvas, int w, int h, int cx, int cy, uint liquidColor = 0xFFFF4081)
+    {
+        // Зелье в колбе
+        uint cork = 0xFF8D6E63;
+        uint glass = 0xAAFFFFFF;
+
+        DrawPixel(canvas, w, h, cx, cy - 2, cork);
+        DrawPixel(canvas, w, h, cx, cy - 1, glass);
+
+        DrawPixel(canvas, w, h, cx - 1, cy, glass);
+        DrawPixel(canvas, w, h, cx, cy, liquidColor);
+        DrawPixel(canvas, w, h, cx + 1, cy, glass);
+
+        DrawPixel(canvas, w, h, cx - 1, cy + 1, liquidColor);
+        DrawPixel(canvas, w, h, cx, cy + 1, 0xFFFFFFFF); // Блик
+        DrawPixel(canvas, w, h, cx + 1, cy + 1, liquidColor);
+
+        DrawPixel(canvas, w, h, cx, cy + 2, glass);
+    }
+
+    public static void DrawTotemOfUndying(uint[] canvas, int w, int h, int cx, int cy)
+    {
+        // Тотем бессмертия
+        uint gold = 0xFFFFD700;
+        uint darkGold = 0xFFC68A00;
+        uint eye = 0xFF00E676; // Изумрудные глаза
+
+        // Голова тотема
+        DrawPixel(canvas, w, h, cx - 1, cy, gold);
+        DrawPixel(canvas, w, h, cx, cy, gold);
+        DrawPixel(canvas, w, h, cx + 1, cy, gold);
+
+        DrawPixel(canvas, w, h, cx - 1, cy + 1, eye);
+        DrawPixel(canvas, w, h, cx, cy + 1, gold);
+        DrawPixel(canvas, w, h, cx + 1, cy + 1, eye);
+
+        // Крылья/руки
+        DrawPixel(canvas, w, h, cx - 2, cy + 2, gold);
+        DrawPixel(canvas, w, h, cx - 1, cy + 2, darkGold);
+        DrawPixel(canvas, w, h, cx, cy + 2, gold);
+        DrawPixel(canvas, w, h, cx + 1, cy + 2, darkGold);
+        DrawPixel(canvas, w, h, cx + 2, cy + 2, gold);
+
+        // Основание
+        DrawPixel(canvas, w, h, cx, cy + 3, gold);
+        DrawPixel(canvas, w, h, cx, cy + 4, darkGold);
+    }
+
+    public static void DrawLevelUpCrown(uint[] canvas, int w, int h, int cx, int cy)
+    {
+        // Золотая корона победы
+        uint gold = 0xFFFFD700;
+        uint gem = 0xFFFF1744;
+
+        DrawPixel(canvas, w, h, cx - 2, cy, gold);
+        DrawPixel(canvas, w, h, cx, cy, gem);
+        DrawPixel(canvas, w, h, cx + 2, cy, gold);
+
+        DrawPixel(canvas, w, h, cx - 2, cy + 1, gold);
+        DrawPixel(canvas, w, h, cx - 1, cy + 1, gold);
+        DrawPixel(canvas, w, h, cx, cy + 1, gold);
+        DrawPixel(canvas, w, h, cx + 1, cy + 1, gold);
+        DrawPixel(canvas, w, h, cx + 2, cy + 1, gold);
+    }
+
+    #endregion
+
     #region Public Preview Renderers (Гардероб и инспектор)
 
-    /// <summary>
-    /// Главное 3/4 View превью для карточек каталога гардероба и правого инспектора
-    /// </summary>
-    public static BitmapSource? RenderChibiPreview(Bitmap skin)
+    public static BitmapSource? RenderChibiPreview(Bitmap skin, bool isMirrored = false)
     {
         if (skin == null) return null;
 
         try
         {
-            // Масштабируем пиксельную 24x33 сетку в 6x (144 x 198)
             using var bmp = RenderChibi34ToBitmap(
                 skin,
                 Q_STAND_PARTS,
@@ -431,6 +638,7 @@ public static class SkinRenderer
                 outH: 198,
                 drawX: 0,
                 drawY: 0,
+                mirrorHorizontal: isMirrored,
                 scale: 6);
 
             return ToBitmapSource(bmp);
@@ -442,9 +650,6 @@ public static class SkinRenderer
         }
     }
 
-    /// <summary>
-    /// Фронтальное 2D чиби-превью
-    /// </summary>
     public static BitmapSource? RenderChibiFrontPreview(Bitmap skin)
     {
         if (skin == null) return null;
@@ -555,40 +760,27 @@ public static class SkinRenderer
 
     #region Desktop Companion Animation Generator (3/4 View)
 
+    private const int DESKTOP_CELL_W = 65;
+    private const int DESKTOP_CELL_H = 54;
+    private const int DESKTOP_X = 20;
+    private const int DESKTOP_SIT_Y = 21;
+    private const int DESKTOP_STAND_Y = 18;
+
     /// <summary>
-    /// Генерирует все анимационные клипы для живого персонажа на рабочем столе в ракурсе 3/4
+    /// Генерирует ВСЕ 24+ анимации для рабочего стола в аутентичном 3/4 View ракурсе
     /// </summary>
     public static Dictionary<string, AnimationClip> GenerateSkinAnimationClips(Bitmap skin)
     {
         var dict = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
         if (skin == null) return dict;
 
-        // Предварительный рендеринг базовых кадров в ячейку 65x54
+        // Базовые кадры
         var sit0 = RenderChibiSittingFrame(skin, 0);
         var sit1 = RenderChibiSittingFrame(skin, 1);
         var stand0 = RenderChibiStandingFrame(skin, 0);
         var stand1 = RenderChibiStandingFrame(skin, 1);
 
-        var joy0 = RenderChibiJoyFrame(skin, 0);
-        var joy1 = RenderChibiJoyFrame(skin, 1);
-        var joy2 = RenderChibiJoyFrame(skin, 2);
-
-        var wave0 = RenderChibiWaveFrame(skin, 0);
-        var wave1 = RenderChibiWaveFrame(skin, 1);
-
-        var swayLeft = RenderChibiSwayFrame(skin, -1);
-        var swayRight = RenderChibiSwayFrame(skin, 1);
-
-        var love0 = RenderChibiLoveFrame(skin, 0);
-        var love1 = RenderChibiLoveFrame(skin, 1);
-
-        var sleep0 = RenderChibiSleepFrame(skin, 0);
-        var sleep1 = RenderChibiSleepFrame(skin, 1);
-
-        var drag0 = RenderChibiDragFrame(skin, 0);
-        var drag1 = RenderChibiDragFrame(skin, 1);
-
-        // 1. sit (основное состояние на панели задач)
+        // 1. sit (сидит)
         dict["sit"] = new AnimationClip
         {
             Name = "sit",
@@ -597,7 +789,7 @@ public static class SkinRenderer
             Frames = new[] { sit0, sit1 }
         };
 
-        // 2. idle & standtall (стоит)
+        // 2. idle
         dict["idle"] = new AnimationClip
         {
             Name = "idle",
@@ -605,6 +797,8 @@ public static class SkinRenderer
             DelaysMs = new[] { 500, 500 },
             Frames = new[] { stand0, stand1 }
         };
+
+        // 3. standtall (потянуться)
         dict["standtall"] = new AnimationClip
         {
             Name = "standtall",
@@ -613,90 +807,347 @@ public static class SkinRenderer
             Frames = new[] { sit0, stand0, stand1, sit0 }
         };
 
-        // 3. joy, bounce, celebrate, cheer
-        dict["joy"] = new AnimationClip
-        {
-            Name = "joy",
-            FrameCount = 4,
-            DelaysMs = new[] { 160, 250, 250, 160 },
-            Frames = new[] { sit0, joy0, joy1, joy2 }
-        };
-        dict["bounce"] = dict["joy"];
-        dict["celebrate"] = dict["joy"];
-        dict["cheer"] = dict["joy"];
-
         // 4. wave (помахать ручкой)
         dict["wave"] = new AnimationClip
         {
             Name = "wave",
             FrameCount = 4,
             DelaysMs = new[] { 220, 220, 220, 220 },
-            Frames = new[] { wave0, wave1, wave0, sit0 }
+            Frames = new[]
+            {
+                RenderChibiWaveFrame(skin, 0),
+                RenderChibiWaveFrame(skin, 1),
+                RenderChibiWaveFrame(skin, 0),
+                stand0
+            }
         };
 
-        // 5. happysway & dance (покачивание / танец)
-        dict["happysway"] = new AnimationClip
+        // 5. sulk (засмущаться)
+        dict["sulk"] = new AnimationClip
         {
-            Name = "happysway",
-            FrameCount = 4,
-            DelaysMs = new[] { 300, 300, 300, 300 },
-            Frames = new[] { swayLeft, sit0, swayRight, sit1 }
+            Name = "sulk",
+            FrameCount = 3,
+            DelaysMs = new[] { 350, 450, 350 },
+            Frames = new[]
+            {
+                RenderChibiSulkFrame(skin, 0),
+                RenderChibiSulkFrame(skin, 1),
+                RenderChibiSulkFrame(skin, 0)
+            }
         };
-        dict["dance"] = dict["happysway"];
-        dict["piglindance"] = dict["happysway"];
 
-        // 6. love (мурчит от поглаживания)
+        // 6. nod (кивнуть)
+        dict["nod"] = new AnimationClip
+        {
+            Name = "nod",
+            FrameCount = 5,
+            DelaysMs = new[] { 200, 240, 180, 240, 260 },
+            Frames = new[]
+            {
+                RenderChibiNodFrame(skin, 0),
+                RenderChibiNodFrame(skin, 1),
+                RenderChibiNodFrame(skin, 0),
+                RenderChibiNodFrame(skin, 1),
+                RenderChibiNodFrame(skin, 0)
+            }
+        };
+
+        // 7. eat (кушать)
+        dict["eat"] = new AnimationClip
+        {
+            Name = "eat",
+            FrameCount = 4,
+            DelaysMs = new[] { 220, 240, 240, 220 },
+            Frames = new[]
+            {
+                RenderChibiEatFrame(skin, 0),
+                RenderChibiEatFrame(skin, 1),
+                RenderChibiEatFrame(skin, 2),
+                RenderChibiEatFrame(skin, 3)
+            }
+        };
+
+        // 8. love (мурчит / сердечки)
         dict["love"] = new AnimationClip
         {
             Name = "love",
             FrameCount = 4,
             DelaysMs = new[] { 250, 400, 400, 250 },
-            Frames = new[] { love0, love1, love0, sit0 }
+            Frames = new[]
+            {
+                RenderChibiLoveFrame(skin, 0),
+                RenderChibiLoveFrame(skin, 1),
+                RenderChibiLoveFrame(skin, 0),
+                sit0
+            }
         };
 
-        // 7. sulk (смущается)
-        dict["sulk"] = new AnimationClip
+        // 9. happysway (покачивание)
+        dict["happysway"] = new AnimationClip
         {
-            Name = "sulk",
-            FrameCount = 2,
-            DelaysMs = new[] { 450, 450 },
-            Frames = new[] { love0, love1 }
+            Name = "happysway",
+            FrameCount = 4,
+            DelaysMs = new[] { 280, 280, 280, 280 },
+            Frames = new[]
+            {
+                RenderChibiSwayFrame(skin, -2),
+                sit0,
+                RenderChibiSwayFrame(skin, 2),
+                sit1
+            }
         };
 
-        // 8. nod (кивает головой)
-        dict["nod"] = new AnimationClip
+        // 10. joy (радость)
+        dict["joy"] = new AnimationClip
         {
-            Name = "nod",
-            FrameCount = 2,
-            DelaysMs = new[] { 220, 220 },
-            Frames = new[] { sit0, sit1 }
+            Name = "joy",
+            FrameCount = 4,
+            DelaysMs = new[] { 160, 240, 240, 160 },
+            Frames = new[]
+            {
+                RenderChibiJoyFrame(skin, 0),
+                RenderChibiJoyFrame(skin, 1),
+                RenderChibiJoyFrame(skin, 2),
+                stand0
+            }
         };
 
-        // 9. eat (кушает лакомство)
-        dict["eat"] = new AnimationClip
+        // 11. bounce (прыжки на месте)
+        dict["bounce"] = new AnimationClip
         {
-            Name = "eat",
-            FrameCount = 2,
-            DelaysMs = new[] { 220, 220 },
-            Frames = new[] { sit0, love0 }
+            Name = "bounce",
+            FrameCount = 4,
+            DelaysMs = new[] { 140, 180, 220, 140 },
+            Frames = new[]
+            {
+                RenderChibiBounceFrame(skin, 0),
+                RenderChibiBounceFrame(skin, 1),
+                RenderChibiBounceFrame(skin, 2),
+                RenderChibiBounceFrame(skin, 3)
+            }
         };
 
-        // 10. sleep (сон)
+        // 12. spin (покружиться на 360°)
+        dict["spin"] = new AnimationClip
+        {
+            Name = "spin",
+            FrameCount = 6,
+            DelaysMs = new[] { 130, 130, 130, 130, 130, 130 },
+            Frames = new[]
+            {
+                RenderChibiSpinFrame(skin, 0),
+                RenderChibiSpinFrame(skin, 1),
+                RenderChibiSpinFrame(skin, 2),
+                RenderChibiSpinFrame(skin, 3),
+                RenderChibiSpinFrame(skin, 4),
+                RenderChibiSpinFrame(skin, 5)
+            }
+        };
+
+        // 13. dance (танец под музыку)
+        dict["dance"] = new AnimationClip
+        {
+            Name = "dance",
+            FrameCount = 4,
+            DelaysMs = new[] { 220, 220, 220, 220 },
+            Frames = new[]
+            {
+                RenderChibiDanceFrame(skin, 0),
+                RenderChibiDanceFrame(skin, 1),
+                RenderChibiDanceFrame(skin, 2),
+                RenderChibiDanceFrame(skin, 3)
+            }
+        };
+
+        // 14. clap (аплодисменты)
+        dict["clap"] = new AnimationClip
+        {
+            Name = "clap",
+            FrameCount = 4,
+            DelaysMs = new[] { 200, 180, 180, 200 },
+            Frames = new[]
+            {
+                RenderChibiClapFrame(skin, 0),
+                RenderChibiClapFrame(skin, 1),
+                RenderChibiClapFrame(skin, 2),
+                RenderChibiClapFrame(skin, 3)
+            }
+        };
+
+        // 15. spotlight (в центре внимания)
+        dict["spotlight"] = new AnimationClip
+        {
+            Name = "spotlight",
+            FrameCount = 4,
+            DelaysMs = new[] { 350, 400, 350, 350 },
+            Frames = new[]
+            {
+                RenderChibiSpotlightFrame(skin, 0),
+                RenderChibiSpotlightFrame(skin, 1),
+                RenderChibiSpotlightFrame(skin, 2),
+                RenderChibiSpotlightFrame(skin, 3)
+            }
+        };
+
+        // 16. bow (поклон)
+        dict["bow"] = new AnimationClip
+        {
+            Name = "bow",
+            FrameCount = 4,
+            DelaysMs = new[] { 240, 400, 400, 280 },
+            Frames = new[]
+            {
+                RenderChibiBowFrame(skin, 0),
+                RenderChibiBowFrame(skin, 1),
+                RenderChibiBowFrame(skin, 2),
+                RenderChibiBowFrame(skin, 3)
+            }
+        };
+
+        // 17. cheer (поддержка / флажок)
+        dict["cheer"] = new AnimationClip
+        {
+            Name = "cheer",
+            FrameCount = 4,
+            DelaysMs = new[] { 180, 220, 220, 180 },
+            Frames = new[]
+            {
+                RenderChibiCheerFrame(skin, 0),
+                RenderChibiCheerFrame(skin, 1),
+                RenderChibiCheerFrame(skin, 2),
+                RenderChibiCheerFrame(skin, 3)
+            }
+        };
+
+        // 18. celebrate (праздник / конфетти)
+        dict["celebrate"] = new AnimationClip
+        {
+            Name = "celebrate",
+            FrameCount = 4,
+            DelaysMs = new[] { 180, 240, 240, 180 },
+            Frames = new[]
+            {
+                RenderChibiCelebrateFrame(skin, 0),
+                RenderChibiCelebrateFrame(skin, 1),
+                RenderChibiCelebrateFrame(skin, 2),
+                RenderChibiCelebrateFrame(skin, 3)
+            }
+        };
+
+        // 19. piglindance (танец пиглина)
+        dict["piglindance"] = new AnimationClip
+        {
+            Name = "piglindance",
+            FrameCount = 4,
+            DelaysMs = new[] { 240, 240, 240, 240 },
+            Frames = new[]
+            {
+                RenderChibiPiglinDanceFrame(skin, 0),
+                RenderChibiPiglinDanceFrame(skin, 1),
+                RenderChibiPiglinDanceFrame(skin, 2),
+                RenderChibiPiglinDanceFrame(skin, 3)
+            }
+        };
+
+        // 20. drinkpotion (выпить зелье)
+        dict["drinkpotion"] = new AnimationClip
+        {
+            Name = "drinkpotion",
+            FrameCount = 4,
+            DelaysMs = new[] { 260, 320, 350, 280 },
+            Frames = new[]
+            {
+                RenderChibiDrinkPotionFrame(skin, 0),
+                RenderChibiDrinkPotionFrame(skin, 1),
+                RenderChibiDrinkPotionFrame(skin, 2),
+                RenderChibiDrinkPotionFrame(skin, 3)
+            }
+        };
+
+        // 21. totem (тотем бессмертия)
+        dict["totem"] = new AnimationClip
+        {
+            Name = "totem",
+            FrameCount = 4,
+            DelaysMs = new[] { 280, 350, 420, 300 },
+            Frames = new[]
+            {
+                RenderChibiTotemFrame(skin, 0),
+                RenderChibiTotemFrame(skin, 1),
+                RenderChibiTotemFrame(skin, 2),
+                RenderChibiTotemFrame(skin, 3)
+            }
+        };
+
+        // 22. goldenapple (золотое яблоко)
+        dict["goldenapple"] = new AnimationClip
+        {
+            Name = "goldenapple",
+            FrameCount = 4,
+            DelaysMs = new[] { 260, 300, 350, 280 },
+            Frames = new[]
+            {
+                RenderChibiGoldenAppleFrame(skin, 0),
+                RenderChibiGoldenAppleFrame(skin, 1),
+                RenderChibiGoldenAppleFrame(skin, 2),
+                RenderChibiGoldenAppleFrame(skin, 3)
+            }
+        };
+
+        // 23. levelup (триумф / новый уровень)
+        dict["levelup"] = new AnimationClip
+        {
+            Name = "levelup",
+            FrameCount = 4,
+            DelaysMs = new[] { 180, 280, 380, 250 },
+            Frames = new[]
+            {
+                RenderChibiLevelUpFrame(skin, 0),
+                RenderChibiLevelUpFrame(skin, 1),
+                RenderChibiLevelUpFrame(skin, 2),
+                RenderChibiLevelUpFrame(skin, 3)
+            }
+        };
+
+        // 24. rainbowgallop (радужный бег)
+        dict["rainbowgallop"] = new AnimationClip
+        {
+            Name = "rainbowgallop",
+            FrameCount = 4,
+            DelaysMs = new[] { 130, 130, 130, 130 },
+            Frames = new[]
+            {
+                RenderChibiRainbowGallopFrame(skin, 0),
+                RenderChibiRainbowGallopFrame(skin, 1),
+                RenderChibiRainbowGallopFrame(skin, 2),
+                RenderChibiRainbowGallopFrame(skin, 3)
+            }
+        };
+
+        // 25. sleep (сон)
         dict["sleep"] = new AnimationClip
         {
             Name = "sleep",
             FrameCount = 2,
             DelaysMs = new[] { 800, 800 },
-            Frames = new[] { sleep0, sleep1 }
+            Frames = new[]
+            {
+                RenderChibiSleepFrame(skin, 0),
+                RenderChibiSleepFrame(skin, 1)
+            }
         };
 
-        // 11. drag, jump, shiver (в воздухе / перетаскивание курсором)
+        // 26. drag (перетаскивание курсором в воздухе)
         dict["drag"] = new AnimationClip
         {
             Name = "drag",
             FrameCount = 2,
             DelaysMs = new[] { 250, 250 },
-            Frames = new[] { drag0, drag1 }
+            Frames = new[]
+            {
+                RenderChibiDragFrame(skin, 0),
+                RenderChibiDragFrame(skin, 1)
+            }
         };
         dict["jump"] = dict["drag"];
         dict["shiver"] = dict["drag"];
@@ -706,17 +1157,7 @@ public static class SkinRenderer
 
     #endregion
 
-    #region Frame Rendering for 65x54 Desktop Cell (3/4 View)
-
-    // Размещение внутри ячейки 65x54:
-    // Ширина персонажа 24 -> X отступ = 20 (20..44, по центру 65)
-    // Высота стоя 33 -> Y отступ = 18 (18..51, опирается на пол Y=51)
-    // Высота сидя 30 -> Y отступ = 21 (21..51, опирается на пол Y=51)
-    private const int DESKTOP_CELL_W = 65;
-    private const int DESKTOP_CELL_H = 54;
-    private const int DESKTOP_X = 20;
-    private const int DESKTOP_SIT_Y = 21;
-    private const int DESKTOP_STAND_Y = 18;
+    #region Frame Rendering Methods (3/4 View)
 
     public static BitmapSource RenderChibiSittingFrame(Bitmap skin, int frame)
     {
@@ -754,7 +1195,6 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiJoyFrame(Bitmap skin, int frame)
     {
-        // 0: присед, 1: взлет, 2: верхняя точка
         int jumpDy = frame switch
         {
             0 => 1,
@@ -763,7 +1203,6 @@ public static class SkinRenderer
             _ => 0
         };
 
-        // В полете ручки приподняты вверх (zombie pose в 3/4)
         var joyParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
         if (frame == 1 || frame == 2)
         {
@@ -785,10 +1224,64 @@ public static class SkinRenderer
         return ToBitmapSource(bmp);
     }
 
+    public static BitmapSource RenderChibiBounceFrame(Bitmap skin, int frame)
+    {
+        int dy = frame switch
+        {
+            0 => 2,   // Присед перед прыжком
+            1 => -2,  // Взлет
+            2 => -4,  // Верхняя точка
+            _ => 0    // Приземление
+        };
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + dy,
+            blush: frame == 2);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiSpinFrame(Bitmap skin, int step)
+    {
+        Bitmap bmp;
+        switch (step)
+        {
+            case 0: // 3/4 Вправо
+            case 5:
+                bmp = RenderChibi34ToBitmap(skin, Q_STAND_PARTS, STAND_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y);
+                break;
+            case 1: // Бок Вправо
+                bmp = RenderChibi34ToBitmap(skin, Q_SIDE_PARTS, SIDE_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y);
+                break;
+            case 2: // Спина
+                bmp = RenderChibi34ToBitmap(skin, Q_BACK_PARTS, BACK_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y);
+                break;
+            case 3: // Бок Влево (отзеркаленный бок)
+                bmp = RenderChibi34ToBitmap(skin, Q_SIDE_PARTS, SIDE_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y, mirrorHorizontal: true);
+                break;
+            case 4: // 3/4 Влево (отзеркаленный 3/4)
+                bmp = RenderChibi34ToBitmap(skin, Q_STAND_PARTS, STAND_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y, mirrorHorizontal: true);
+                break;
+            default:
+                bmp = RenderChibi34ToBitmap(skin, Q_STAND_PARTS, STAND_ORDER, DESKTOP_CELL_W, DESKTOP_CELL_H, DESKTOP_X, DESKTOP_STAND_Y);
+                break;
+        }
+
+        using (bmp)
+        {
+            return ToBitmapSource(bmp);
+        }
+    }
+
     public static BitmapSource RenderChibiWaveFrame(Bitmap skin, int frame)
     {
         var waveParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
-        // Машущая правая или левая ручка
         int armY = (frame == 1) ? 12 : 14;
         waveParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, armY, 4, 10 }, 0, false, 1.0f, false, false);
 
@@ -814,6 +1307,412 @@ public static class SkinRenderer
             DESKTOP_CELL_H,
             drawX: DESKTOP_X + offsetX,
             drawY: DESKTOP_SIT_Y);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiDanceFrame(Bitmap skin, int frame)
+    {
+        int offsetX = (frame == 0 || frame == 1) ? -1 : 1;
+        int headBob = (frame % 2 == 1) ? -1 : 0;
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X + offsetX,
+            drawY: DESKTOP_STAND_Y,
+            headDy: headBob,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                // Нотки / искорки танца
+                int noteX = (frame % 2 == 0) ? 3 : 20;
+                DrawSparkleStar(canvas, w, h, noteX, 10, 0xFFFF4081);
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiClapFrame(Bitmap skin, int frame)
+    {
+        var clapParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        bool handsTogether = (frame == 1 || frame == 3);
+
+        if (handsTogether)
+        {
+            clapParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 8, 17, 4, 10 }, 0, false, 1.0f, false, false);
+            clapParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 14, 17, 3, 10 }, 0, false, 1.0f, false, false);
+        }
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            clapParts,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                if (handsTogether)
+                {
+                    DrawSparkleStar(canvas, w, h, 12, 21, 0xFFFFD700);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiSpotlightFrame(Bitmap skin, int frame)
+    {
+        int headTilt = (frame == 1) ? 1 : 0;
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: headTilt,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                // Сияющая звездочка у глазок
+                if (frame == 1 || frame == 2)
+                {
+                    DrawSparkleStar(canvas, w, h, 19, 7, 0xFFFFFFFF);
+                    DrawSparkleStar(canvas, w, h, 4, 12, 0xFFFFD700);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiBowFrame(Bitmap skin, int frame)
+    {
+        int headDip = frame switch
+        {
+            1 => 2,
+            2 => 4,
+            3 => 1,
+            _ => 0
+        };
+        int bodyDip = frame switch
+        {
+            1 => 1,
+            2 => 2,
+            _ => 0
+        };
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: headDip,
+            bodyDy: bodyDip,
+            blush: frame >= 2,
+            sleepEyes: frame == 2);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiCheerFrame(Bitmap skin, int frame)
+    {
+        int jumpDy = (frame == 1 || frame == 2) ? -3 : 0;
+        var cheerParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+
+        int armY = (frame % 2 == 1) ? 13 : 15;
+        cheerParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 4, armY, 4, 10 }, 0, false, 1.0f, false, false);
+        cheerParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, armY, 3, 10 }, 0, false, 1.0f, false, false);
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            cheerParts,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + jumpDy,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                if (frame >= 1)
+                {
+                    DrawSparkleStar(canvas, w, h, 2, 8, 0xFFFF80AB);
+                    DrawSparkleStar(canvas, w, h, 21, 8, 0xFFFFD700);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiCelebrateFrame(Bitmap skin, int frame)
+    {
+        int jumpDy = (frame == 1 || frame == 2) ? -4 : 0;
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + jumpDy,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                // Конфетти
+                uint[] colors = { 0xFFFF4081, 0xFFFFD700, 0xFF00E5FF, 0xFF76FF03, 0xFFFFFFFF };
+                DrawPixel(canvas, w, h, 3, 4 + frame, colors[0]);
+                DrawPixel(canvas, w, h, 7, 2 + frame, colors[1]);
+                DrawPixel(canvas, w, h, 18, 3 + frame, colors[2]);
+                DrawPixel(canvas, w, h, 22, 5 + frame, colors[3]);
+                DrawSparkleStar(canvas, w, h, 12, 2, colors[4]);
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiPiglinDanceFrame(Bitmap skin, int frame)
+    {
+        int offX = (frame == 0 || frame == 1) ? -1 : 1;
+        int bob = (frame % 2 == 1) ? -1 : 0;
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X + offX,
+            drawY: DESKTOP_STAND_Y + bob,
+            headDy: bob);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiDrinkPotionFrame(Bitmap skin, int frame)
+    {
+        int potionY = frame switch
+        {
+            0 => 20, // В руке у груди
+            1 => 16, // Поднимает ко рту
+            2 => 14, // Пьет
+            _ => 20
+        };
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: (frame == 2) ? -1 : 0,
+            blush: frame >= 1,
+            decorator: (canvas, w, h) =>
+            {
+                DrawPotionBottle(canvas, w, h, 14, potionY, 0xFFFF4081);
+                if (frame == 2)
+                {
+                    // Пузырьки зелья
+                    DrawPixel(canvas, w, h, 12, 10, 0xCCFF80AB);
+                    DrawPixel(canvas, w, h, 15, 8, 0xCCFFFFFF);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiTotemFrame(Bitmap skin, int frame)
+    {
+        int totemY = (frame == 1 || frame == 2) ? 6 : 18; // Поднят над головой
+        int floatDy = (frame == 2) ? -3 : 0;
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + floatDy,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                DrawTotemOfUndying(canvas, w, h, 12, totemY);
+                if (frame >= 1)
+                {
+                    DrawSparkleStar(canvas, w, h, 4, 10, 0xFF00E676);
+                    DrawSparkleStar(canvas, w, h, 20, 10, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 12, 1, 0xFFFFFF00);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiGoldenAppleFrame(Bitmap skin, int frame)
+    {
+        int appleY = (frame == 1 || frame == 2) ? 16 : 20;
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: (frame == 2) ? 1 : 0,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                DrawGoldenApple(canvas, w, h, 13, appleY);
+                if (frame == 2)
+                {
+                    DrawSparkleStar(canvas, w, h, 18, 14, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 7, 14, 0xFFFFD700);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiLevelUpFrame(Bitmap skin, int frame)
+    {
+        int jumpDy = frame switch
+        {
+            0 => 1,
+            1 => -3,
+            2 => -5, // Максимальный прыжок
+            _ => 0
+        };
+
+        var lvlParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        if (frame >= 1)
+        {
+            lvlParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 4, 13, 4, 10 }, 0, false, 1.0f, false, false);
+            lvlParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 13, 3, 10 }, 0, false, 1.0f, false, false);
+        }
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            lvlParts,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + jumpDy,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                if (frame == 2)
+                {
+                    DrawLevelUpCrown(canvas, w, h, 12, 1);
+                    DrawSparkleStar(canvas, w, h, 3, 8, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 21, 8, 0xFFFFD700);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiRainbowGallopFrame(Bitmap skin, int frame)
+    {
+        int jumpDy = (frame % 2 == 1) ? -2 : 0;
+        int legWiggle = (frame == 0 || frame == 1) ? 2 : -2;
+
+        var runParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        runParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9 + legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
+        runParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14 - legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            runParts,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y + jumpDy,
+            decorator: (canvas, w, h) =>
+            {
+                // Радужный след за ножками
+                uint[] rainbow = { 0xFFFF1744, 0xFFFF9100, 0xFFFFEA00, 0xFF00E676, 0xFF00E5FF, 0xFFD500F9 };
+                int trailX = 3;
+                int trailY = 28;
+                for (int i = 0; i < rainbow.Length; i++)
+                {
+                    DrawPixel(canvas, w, h, trailX - (i % 3), trailY + (i / 2), rainbow[i]);
+                }
+            });
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiNodFrame(Bitmap skin, int frame)
+    {
+        int nodY = (frame == 1) ? 2 : (frame == 3) ? 1 : 0;
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: nodY);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiSulkFrame(Bitmap skin, int frame)
+    {
+        int headX = (frame == 1) ? -1 : 0;
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_STAND_PARTS,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X + headX,
+            drawY: DESKTOP_STAND_Y,
+            headDy: (frame == 1) ? 1 : 0,
+            blush: true);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiEatFrame(Bitmap skin, int frame)
+    {
+        int treatY = (frame == 1 || frame == 2) ? 16 : 20;
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            Q_SIT_PARTS,
+            SIT_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_SIT_Y,
+            headDy: (frame == 2) ? 1 : 0,
+            blush: frame >= 2,
+            decorator: (canvas, w, h) =>
+            {
+                // Лакомство в ручках
+                DrawPixel(canvas, w, h, 14, treatY, 0xFFFF80AB);
+                DrawPixel(canvas, w, h, 15, treatY, 0xFFFF4081);
+                DrawPixel(canvas, w, h, 14, treatY + 1, 0xFFFF4081);
+            });
 
         return ToBitmapSource(bmp);
     }
@@ -856,7 +1755,6 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiDragFrame(Bitmap skin, int frame)
     {
-        // Персонажа подняли в воздух: ноги свисают, руки подняты вверх
         var dragParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
         int legWiggle = (frame == 1) ? 1 : 0;
 

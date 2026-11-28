@@ -1,0 +1,320 @@
+<Window x:Class="Loli_doll.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Loli_doll"
+        mc:Ignorable="d"
+        Title="⚙️ Настройки Loli_doll"
+        Width="680" Height="620"
+        MinWidth="600" MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        Background="#13141B"
+        Foreground="#ECEEF4"
+        Icon="Assets/app_icon.ico"
+        ShowInTaskbar="True"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+        <!-- Карточка секции -->
+        <Style x:Key="SectionCardBorder" TargetType="Border">
+            <Setter Property="Background" Value="#1C1E2A"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#2A2D3E"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+        </Style>
+
+        <!-- Радиокнопки выбора режима -->
+        <Style x:Key="SettingRadioStyle" TargetType="RadioButton">
+            <Setter Property="Background" Value="#252838"/>
+            <Setter Property="Foreground" Value="#A0A4B8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#35394E"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#30354A"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#FF4081"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#FF80AB"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Кнопка пресетов масштаба -->
+        <Style x:Key="ScalePresetBtn" TargetType="Button">
+            <Setter Property="Background" Value="#252838"/>
+            <Setter Property="Foreground" Value="#ECEEF4"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#35394E"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#3E4460"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Чекбокс переключатель -->
+        <Style x:Key="SettingCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#ECEEF4"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,6,0,6"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- Шапка окна -->
+            <RowDefinition Height="64"/>
+            <!-- Контент настроек со скроллом -->
+            <RowDefinition Height="*"/>
+            <!-- Подвал с кнопкой Закрыть -->
+            <RowDefinition Height="56"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Верхняя панель (Шапка) -->
+        <Border Grid.Row="0" Background="#181924" BorderBrush="#252838" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="⚙️" FontSize="26" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Настройки Loli_doll" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="Персонализация, поведение питомца и интеграция с Windows" FontSize="12" Foreground="#8C90A4"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 2. Скроллируемая область настроек -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20">
+            <StackPanel>
+
+                <!-- СЕКЦИЯ 1: Внешний вид и Ракурс -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="🧸 Внешний вид и Ракурс чиби" FontSize="15" FontWeight="Bold" Foreground="#FF80AB" Margin="0,0,0,12"/>
+
+                        <!-- Переключение ракурса 3/4 View / 2D Фас -->
+                        <TextBlock Text="Стиль отображения:" FontSize="13" Foreground="#A0A4B8" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <RadioButton x:Name="RadioView34" Content="🧸 3/4 View (nogard.dev)" Style="{StaticResource SettingRadioStyle}" Checked="RadioView_Checked" Tag="34"/>
+                            <RadioButton x:Name="RadioView2D" Content="🎀 2D Классический фас" Style="{StaticResource SettingRadioStyle}" Checked="RadioView_Checked" Tag="2d"/>
+                        </StackPanel>
+
+                        <!-- Направление взгляда (3/4 вправо / 4/3 влево - отзеркалить) -->
+                        <TextBlock Text="Направление взгляда (Отражение / Зеркалирование):" FontSize="13" Foreground="#A0A4B8" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <RadioButton x:Name="RadioDirRight" Content="👉 3/4 View (Смотрит вправо)" Style="{StaticResource SettingRadioStyle}" Checked="RadioDir_Checked" Tag="right"/>
+                            <RadioButton x:Name="RadioDirLeft" Content="👈 4/3 View (Смотрит влево / Отзеркалить)" Style="{StaticResource SettingRadioStyle}" Checked="RadioDir_Checked" Tag="left"/>
+                        </StackPanel>
+
+                        <!-- Масштаб персонажа -->
+                        <Grid Margin="0,4,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Размер персонажа на экране:" FontSize="13" Foreground="#A0A4B8" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtScaleValue" Grid.Column="1" Text="100%" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                        </Grid>
+                        <Slider x:Name="SliderScale" Minimum="0.5" Maximum="2.0" TickFrequency="0.25" IsSnapToTickEnabled="False"
+                                Value="1.0" Margin="0,6,0,10" ValueChanged="SliderScale_ValueChanged"/>
+
+                        <!-- Быстрые пресеты масштаба -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Button Content="50%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="0.5"/>
+                            <Button Content="75%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="0.75"/>
+                            <Button Content="100%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="1.0"/>
+                            <Button Content="125%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="1.25"/>
+                            <Button Content="150%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="1.5"/>
+                            <Button Content="175%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="1.75"/>
+                            <Button Content="200%" Style="{StaticResource ScalePresetBtn}" Click="BtnScalePreset_Click" Tag="2.0"/>
+                        </StackPanel>
+
+                        <!-- Поверх всех окон -->
+                        <CheckBox x:Name="ChkTopmost" Content="Поверх всех окон (Topmost)" Style="{StaticResource SettingCheckBoxStyle}" Click="ChkTopmost_Click"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- СЕКЦИЯ 2: Интеграция с Windows -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="⚡ Интеграция с Windows" FontSize="15" FontWeight="Bold" Foreground="#64B5F6" Margin="0,0,0,12"/>
+
+                        <!-- Реакция на музыку -->
+                        <CheckBox x:Name="ChkMusicReaction" Content="🎵 Реагировать на музыку (Auto Dance)" Style="{StaticResource SettingCheckBoxStyle}" Click="ChkMusicReaction_Click"/>
+                        <TextBlock Text="Девочка автоматически начинает пританцовывать, когда играет музыка в браузере или плеере."
+                                   FontSize="11" Foreground="#7E839B" Margin="24,-2,0,10"/>
+
+                        <!-- Подбадривание при наборе текста -->
+                        <CheckBox x:Name="ChkTypingReaction" Content="⌨️ Подбадривать при наборе текста (Cheer / Clap)" Style="{StaticResource SettingCheckBoxStyle}" Click="ChkTypingReaction_Click"/>
+                        <TextBlock Text="Аплодирует и поддерживает вас при активной печати текста или написании кода."
+                                   FontSize="11" Foreground="#7E839B" Margin="24,-2,0,10"/>
+
+                        <!-- Автоматический сон -->
+                        <CheckBox x:Name="ChkAutoSleep" Content="💤 Автоматический режим сна (Auto Sleep)" Style="{StaticResource SettingCheckBoxStyle}" Click="ChkAutoSleep_Click"/>
+                        <TextBlock Text="Девочка сладко засыпает при 15 минутах бездействия за ПК или ночью после 23:00."
+                                   FontSize="11" Foreground="#7E839B" Margin="24,-2,0,4"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- СЕКЦИЯ 3: Тамагочи и Уровень Дружбы -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="💖 Тамагочи и Уровень дружбы" FontSize="15" FontWeight="Bold" Foreground="#81C784" Margin="0,0,0,12"/>
+
+                        <Border Background="#161722" CornerRadius="8" Padding="14" Margin="0,0,0,12" BorderBrush="#252838" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="TxtFriendshipTitle" Text="Дружба: Ур. 1 (Знакомый)" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                    <TextBlock x:Name="TxtExpInfo" Text="Опыт: 0 / 150 XP" FontSize="12" Foreground="#A0A4B8" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="TxtHappinessBar" Text="Счастье: 💖💖💖💖 80%" FontSize="12" Foreground="#FF80AB" Margin="0,4,0,0"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Content="🔄 Сбросить прогресс"
+                                        Background="#26293A"
+                                        Foreground="#ECEEF4"
+                                        FontWeight="SemiBold"
+                                        FontSize="12"
+                                        BorderThickness="1"
+                                        BorderBrush="#383D54"
+                                        Padding="10,6"
+                                        VerticalAlignment="Center"
+                                        Cursor="Hand"
+                                        Click="BtnResetProgress_Click">
+                                    <Button.Resources>
+                                        <Style TargetType="Border">
+                                            <Setter Property="CornerRadius" Value="6"/>
+                                        </Style>
+                                    </Button.Resources>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="Совет: гладьте девочку курсором мыши, кормите угощениями и проводите время вместе, чтобы открывать редкие скрытые анимации!"
+                                   FontSize="11" Foreground="#7E839B" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- СЕКЦИЯ 4: Управление и Запуск -->
+                <Border Style="{StaticResource SectionCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="🚀 Управление и Запуск" FontSize="15" FontWeight="Bold" Foreground="#FFD54F" Margin="0,0,0,12"/>
+
+                        <!-- Автозапуск -->
+                        <CheckBox x:Name="ChkAutoStart" Content="Запускать приложение вместе с Windows" Style="{StaticResource SettingCheckBoxStyle}" Click="ChkAutoStart_Click"/>
+
+                        <!-- Быстрые действия -->
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="📌 Посадить на панель задач"
+                                    Background="#222533"
+                                    Foreground="#FFFFFF"
+                                    FontWeight="SemiBold"
+                                    BorderThickness="1"
+                                    BorderBrush="#33374C"
+                                    Padding="12,8"
+                                    Margin="0,0,10,0"
+                                    Cursor="Hand"
+                                    Click="BtnResetPos_Click">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+
+                            <Button Content="👗 Открыть гардероб"
+                                    Background="#2E1C38"
+                                    Foreground="#FF80AB"
+                                    FontWeight="Bold"
+                                    BorderThickness="1"
+                                    BorderBrush="#FF4081"
+                                    Padding="12,8"
+                                    Cursor="Hand"
+                                    Click="BtnOpenWardrobe_Click">
+                                <Button.Resources>
+                                    <Style TargetType="Border">
+                                        <Setter Property="CornerRadius" Value="8"/>
+                                    </Style>
+                                </Button.Resources>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 3. Подвал с кнопкой закрытия -->
+        <Border Grid.Row="2" Background="#181924" BorderBrush="#252838" BorderThickness="0,1,0,0">
+            <Grid Margin="20,0">
+                <TextBlock Text="Loli_doll v2.0 • Курсовой проект" FontSize="12" Foreground="#656980" VerticalAlignment="Center"/>
+
+                <Button Content="Готово"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Background="#FF4081"
+                        Foreground="#FFFFFF"
+                        FontWeight="Bold"
+                        FontSize="13"
+                        Padding="24,8"
+                        Cursor="Hand"
+                        Click="BtnClose_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="8"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -209,14 +209,17 @@ public class SpriteSheetManager
     {
         if (!_isLoaded) Load();
 
-        if (_activeSkin != null && _customClips.TryGetValue(name, out var customClip))
+        if (_customClips.TryGetValue(name, out var customClip))
             return customClip;
 
         if (_clips.TryGetValue(name, out var clip))
             return clip;
 
-        if (_activeSkin != null && _customClips.TryGetValue("sit", out var fallbackSit))
+        if (_customClips.TryGetValue("sit", out var fallbackSit))
             return fallbackSit;
+
+        if (_clips.TryGetValue("sit", out var fallbackClipSit))
+            return fallbackClipSit;
 
         return null;
     }
@@ -224,6 +227,6 @@ public class SpriteSheetManager
     public bool HasClip(string name)
     {
         if (!_isLoaded) Load();
-        return _clips.ContainsKey(name);
+        return _customClips.ContainsKey(name) || _clips.ContainsKey(name);
     }
 }

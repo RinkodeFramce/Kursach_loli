@@ -138,6 +138,23 @@
 
                 <!-- Кнопки действий -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="⚙️ Настройки"
+                            Background="#26293A"
+                            Foreground="#ECEEF4"
+                            FontWeight="SemiBold"
+                            BorderThickness="1"
+                            BorderBrush="#383D54"
+                            Padding="12,8"
+                            Margin="0,0,10,0"
+                            Cursor="Hand"
+                            Click="BtnOpenSettings_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="8"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
                     <Button Content="➕ Загрузить скин (.png)"
                             Background="#26293A"
                             Foreground="#FFFFFF"
@@ -299,10 +316,11 @@
 
                     <!-- Шапка инспектора: Переключатель режима превью -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                        <Button x:Name="BtnViewChibi" Content="🧸 Чиби 3/4" Background="#FF4081" Foreground="#FFFFFF" FontWeight="Bold" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="chibi"/>
-                        <Button x:Name="BtnViewFront" Content="🎀 Фас 2D" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="front"/>
-                        <Button x:Name="BtnViewClassic" Content="🧍 3D" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Margin="0,0,5,0" Click="BtnViewMode_Click" Tag="classic"/>
-                        <Button x:Name="BtnViewTexture" Content="📜 Скин" Background="#26293A" Foreground="#A0A4B8" Padding="10,5" Click="BtnViewMode_Click" Tag="texture"/>
+                        <Button x:Name="BtnViewChibi" Content="🧸 Чиби 3/4" Background="#FF4081" Foreground="#FFFFFF" FontWeight="Bold" Padding="8,5" Margin="0,0,4,0" Click="BtnViewMode_Click" Tag="chibi"/>
+                        <Button x:Name="BtnViewFront" Content="🎀 Фас 2D" Background="#26293A" Foreground="#A0A4B8" Padding="8,5" Margin="0,0,4,0" Click="BtnViewMode_Click" Tag="front"/>
+                        <Button x:Name="BtnViewClassic" Content="🧍 3D" Background="#26293A" Foreground="#A0A4B8" Padding="8,5" Margin="0,0,4,0" Click="BtnViewMode_Click" Tag="classic"/>
+                        <Button x:Name="BtnViewTexture" Content="📜 Скин" Background="#26293A" Foreground="#A0A4B8" Padding="8,5" Margin="0,0,4,0" Click="BtnViewMode_Click" Tag="texture"/>
+                        <Button x:Name="BtnToggleMirror" Content="↔️ 3/4" Background="#26293A" Foreground="#ECEEF4" FontWeight="SemiBold" Padding="8,5" Click="BtnToggleMirror_Click" ToolTip="Переключить направление: 3/4 (вправо) ⟷ 4/3 (влево отзеркалить)"/>
                     </StackPanel>
 
                     <!-- Большое превью выбранного скина -->
@@ -314,8 +332,13 @@
                                    Stretch="Uniform"
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
+                                   RenderTransformOrigin="0.5, 0.5"
                                    RenderOptions.BitmapScalingMode="NearestNeighbor"
-                                   RenderOptions.EdgeMode="Aliased"/>
+                                   RenderOptions.EdgeMode="Aliased">
+                                <Image.RenderTransform>
+                                    <ScaleTransform x:Name="PreviewMirrorTransform" ScaleX="1.0" ScaleY="1.0"/>
+                                </Image.RenderTransform>
+                            </Image>
                         </Grid>
                     </Border>
 

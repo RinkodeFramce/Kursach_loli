@@ -91,6 +91,8 @@
             </MenuItem>
             <MenuItem Header="👗 Открыть гардероб" Click="MenuWardrobe_Click"/>
             <MenuItem x:Name="MenuView34Toggle" Header="📐 Ракурс: 3/4 View (nogard.dev)" IsCheckable="True" IsChecked="True" Click="MenuView34Toggle_Click"/>
+            <MenuItem x:Name="MenuViewMirrorToggle" Header="↔️ Направление: 4/3 (Влево / Отзеркалить)" IsCheckable="True" IsChecked="False" Click="MenuViewMirrorToggle_Click"/>
+            <MenuItem Header="⚙️ Настройки..." Click="MenuSettings_Click" FontWeight="Bold"/>
             <MenuItem x:Name="MenuTopmost" Header="Поверх всех окон" IsCheckable="True" IsChecked="True" Click="MenuTopmost_Click"/>
             <MenuItem Header="Посадить на панель задач" Click="MenuResetPos_Click"/>
             <MenuItem Header="Скрыть в трей" Click="MenuHideToTray_Click"/>
@@ -116,7 +118,12 @@
                HorizontalAlignment="Center"
                VerticalAlignment="Bottom"
                Cursor="Hand"
-               MouseMove="PetImage_MouseMove"/>
+               RenderTransformOrigin="0.5, 0.5"
+               MouseMove="PetImage_MouseMove">
+            <Image.RenderTransform>
+                <ScaleTransform x:Name="PetImageFlipTransform" ScaleX="1.0" ScaleY="1.0"/>
+            </Image.RenderTransform>
+        </Image>
 
         <!-- Значок злости (чистый пиксель-арт без белого фона, на правом верхнем углу волос) -->
         <Image x:Name="AngerMarkImage"

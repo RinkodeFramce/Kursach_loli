@@ -108,8 +108,10 @@ public partial class MainWindow : Window
         ResetToTaskbar();
         InitTrayIcon();
 
-        // Восстанавливаем сохраненный скин и режим 3/4 View
-        MenuView34Toggle.IsChecked = SpriteSheetManager.Instance.Use34View;
+        // Загружаем и применяем настройки приложения
+        SettingsManager.Instance.SettingsChanged += ApplySettings;
+        ApplySettings();
+
         var activeSkin = SkinCatalogManager.Instance.ActiveSkin;
         SpriteSheetManager.Instance.SetActiveSkin(activeSkin);
         if (activeSkin != null && !activeSkin.Id.Equals("loli_default", StringComparison.OrdinalIgnoreCase))
@@ -222,6 +224,28 @@ public partial class MainWindow : Window
         }
         trayMenu.Items.Add(sizeMenu);
 
+        var settingsItem = new Forms.ToolStripMenuItem("⚙️ Настройки...", null, (s, ev) =>
+        {
+            Dispatcher.Invoke(OpenSettings);
+        });
+        settingsItem.Font = new System.Drawing.Font(settingsItem.Font, System.Drawing.FontStyle.Bold);
+        trayMenu.Items.Add(settingsItem);
+
+        var mirrorItem = new Forms.ToolStripMenuItem("↔️ Направление: 4/3 (Влево)", null, (s, ev) =>
+        {
+            if (s is Forms.ToolStripMenuItem mi)
+            {
+                bool next = !SettingsManager.Instance.Settings.IsMirrored;
+                SettingsManager.Instance.UpdateIsMirrored(next);
+                mi.Checked = next;
+                Dispatcher.Invoke(ApplySettings);
+            }
+        })
+        {
+            Checked = SettingsManager.Instance.Settings.IsMirrored
+        };
+        trayMenu.Items.Add(mirrorItem);
+
         var topmostItem = new Forms.ToolStripMenuItem("Поверх всех окон", null, (s, ev) =>
         {
             if (s is Forms.ToolStripMenuItem mi)
@@ -235,6 +259,12 @@ public partial class MainWindow : Window
             Checked = this.Topmost
         };
         trayMenu.Items.Add(topmostItem);
+
+        trayMenu.Opening += (s, ev) =>
+        {
+            mirrorItem.Checked = SettingsManager.Instance.Settings.IsMirrored;
+            topmostItem.Checked = this.Topmost;
+        };
 
         trayMenu.Items.Add(new Forms.ToolStripSeparator());
         trayMenu.Items.Add("Выход", null, (s, ev) => ExitApp());
@@ -946,9 +976,79 @@ public partial class MainWindow : Window
 
     private void MenuView34Toggle_Click(object sender, RoutedEventArgs e)
     {
-        SpriteSheetManager.Instance.Use34View = MenuView34Toggle.IsChecked;
+        bool use34 = MenuView34Toggle.IsChecked;
+        SettingsManager.Instance.UpdateUse34View(use34);
+        ApplySettings();
         _controller.ChangeState(new SittingIdleState(_controller));
-        ShowNotification("📐 Ракурс чиби", MenuView34Toggle.IsChecked ? "Включен 3/4 View (nogard.dev стиль) ✨" : "Включен плоский 2D фас 🎀");
+        ShowNotification("📐 Ракурс чиби", use34 ? "Включен 3/4 View (nogard.dev стиль) ✨" : "Включен плоский 2D фас 🎀");
+    }
+
+    private void MenuViewMirrorToggle_Click(object sender, RoutedEventArgs e)
+    {
+        bool mirrored = MenuViewMirrorToggle.IsChecked;
+        SettingsManager.Instance.UpdateIsMirrored(mirrored);
+        ApplySettings();
+        ShowNotification("↔️ Направление взгляда", mirrored ? "Включен 4/3 View (смотрит влево / отзеркалено) 🎀" : "Включен 3/4 View (смотрит вправо) ✨");
+    }
+
+    private void MenuSettings_Click(object sender, RoutedEventArgs e)
+    {
+        OpenSettings();
+    }
+
+    private SettingsWindow? _settingsWindow;
+    public void OpenSettings()
+    {
+        if (_settingsWindow != null && _settingsWindow.IsLoaded)
+        {
+            _settingsWindow.Activate();
+            if (_settingsWindow.WindowState == WindowState.Minimized)
+                _settingsWindow.WindowState = WindowState.Normal;
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(this);
+        _settingsWindow.Closed += (s, e) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
+
+    public void ApplySettings()
+    {
+        var settings = SettingsManager.Instance.Settings;
+
+        // 1. Масштаб
+        SetScale(settings.Scale);
+
+        // 2. Поверх окон
+        this.Topmost = settings.Topmost;
+        if (MenuTopmost != null) MenuTopmost.IsChecked = settings.Topmost;
+
+        // 3. Ракурс 3/4 View
+        SpriteSheetManager.Instance.Use34View = settings.Use34View;
+        if (MenuView34Toggle != null) MenuView34Toggle.IsChecked = settings.Use34View;
+
+        // 4. Отражение 3/4 ⟷ 4/3 View
+        if (PetImageFlipTransform != null)
+        {
+            PetImageFlipTransform.ScaleX = settings.IsMirrored ? -1.0 : 1.0;
+        }
+        if (MenuViewMirrorToggle != null)
+        {
+            MenuViewMirrorToggle.IsChecked = settings.IsMirrored;
+        }
+
+        // 5. Интеграция с Windows
+        AudioMonitor.Instance.IsEnabled = settings.MusicReaction;
+        if (MenuMusicReaction != null) MenuMusicReaction.IsChecked = settings.MusicReaction;
+
+        TypingMonitor.Instance.IsEnabled = settings.TypingReaction;
+        if (MenuTypingReaction != null) MenuTypingReaction.IsChecked = settings.TypingReaction;
+    }
+
+    public void ResetPosition()
+    {
+        if (this.Visibility != Visibility.Visible) this.Visibility = Visibility.Visible;
+        ResetToTaskbar();
     }
 
     private void MenuTopmost_Click(object sender, RoutedEventArgs e)

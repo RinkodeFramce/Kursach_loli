@@ -50,6 +50,7 @@ public partial class WardrobeWindow : Window
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         RefreshCatalogView();
+        UpdateMirrorState();
 
         // Выбираем активный скин или первый в списке
         var active = SkinCatalogManager.Instance.ActiveSkin ?? SkinCatalogManager.Instance.Skins.FirstOrDefault();
@@ -180,6 +181,42 @@ public partial class WardrobeWindow : Window
             {
                 RefreshCatalogView();
             }
+        }
+    }
+
+    private void BtnOpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (_mainWindow != null)
+        {
+            _mainWindow.OpenSettings();
+        }
+        else
+        {
+            var win = new SettingsWindow(null!);
+            win.Owner = this;
+            win.ShowDialog();
+        }
+    }
+
+    private void BtnToggleMirror_Click(object sender, RoutedEventArgs e)
+    {
+        bool newMirror = !SettingsManager.Instance.Settings.IsMirrored;
+        SettingsManager.Instance.UpdateIsMirrored(newMirror);
+        UpdateMirrorState();
+        _mainWindow?.ApplySettings();
+    }
+
+    private void UpdateMirrorState()
+    {
+        bool isMirrored = SettingsManager.Instance.Settings.IsMirrored;
+        if (PreviewMirrorTransform != null)
+        {
+            PreviewMirrorTransform.ScaleX = isMirrored ? -1.0 : 1.0;
+        }
+        if (BtnToggleMirror != null)
+        {
+            BtnToggleMirror.Content = isMirrored ? "↔️ 4/3 (Влево)" : "↔️ 3/4 (Вправо)";
+            BtnToggleMirror.Background = isMirrored ? new SolidColorBrush(Color.FromRgb(255, 64, 129)) : new SolidColorBrush(Color.FromRgb(38, 41, 58));
         }
     }
 

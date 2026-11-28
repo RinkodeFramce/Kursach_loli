@@ -98,6 +98,10 @@ public class PetController
             _onAnimationComplete = onComplete;
             _view.UpdateSprite(clip.Frames[0]);
         }
+        else
+        {
+            onComplete?.Invoke();
+        }
     }
 
     public void PlayCustomAnimation(string clipName, string displayName, int repeat = 1)

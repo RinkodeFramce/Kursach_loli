@@ -218,24 +218,42 @@
                                     <TextBlock x:Name="TxtHappinessBar" Text="Счастье: 💖💖💖💖 80%" FontSize="12" Foreground="#FF80AB" Margin="0,4,0,0"/>
                                 </StackPanel>
 
-                                <Button Grid.Column="1"
-                                        Content="🔄 Сбросить прогресс"
-                                        Background="#26293A"
-                                        Foreground="#ECEEF4"
-                                        FontWeight="SemiBold"
-                                        FontSize="12"
-                                        BorderThickness="1"
-                                        BorderBrush="#383D54"
-                                        Padding="10,6"
-                                        VerticalAlignment="Center"
-                                        Cursor="Hand"
-                                        Click="BtnResetProgress_Click">
-                                    <Button.Resources>
-                                        <Style TargetType="Border">
-                                            <Setter Property="CornerRadius" Value="6"/>
-                                        </Style>
-                                    </Button.Resources>
-                                </Button>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="👑 Выдать 5 ур. (Тест)"
+                                            Background="#2E1C38"
+                                            Foreground="#FFD54F"
+                                            FontWeight="Bold"
+                                            FontSize="12"
+                                            BorderThickness="1"
+                                            BorderBrush="#FF4081"
+                                            Padding="10,6"
+                                            Margin="0,0,8,0"
+                                            Cursor="Hand"
+                                            Click="BtnSetMaxLevel_Click">
+                                        <Button.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="CornerRadius" Value="6"/>
+                                            </Style>
+                                        </Button.Resources>
+                                    </Button>
+
+                                    <Button Content="🔄 Сбросить прогресс"
+                                            Background="#26293A"
+                                            Foreground="#ECEEF4"
+                                            FontWeight="SemiBold"
+                                            FontSize="12"
+                                            BorderThickness="1"
+                                            BorderBrush="#383D54"
+                                            Padding="10,6"
+                                            Cursor="Hand"
+                                            Click="BtnResetProgress_Click">
+                                        <Button.Resources>
+                                            <Style TargetType="Border">
+                                                <Setter Property="CornerRadius" Value="6"/>
+                                            </Style>
+                                        </Button.Resources>
+                                    </Button>
+                                </StackPanel>
                             </Grid>
                         </Border>
 

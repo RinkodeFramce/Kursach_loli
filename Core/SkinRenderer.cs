@@ -129,8 +129,8 @@ public static class SkinRenderer
     // 4. Вид сзади (Back для вращения Spin)
     private static readonly Dictionary<string, PartDef> Q_BACK_PARTS = new(StringComparer.OrdinalIgnoreCase)
     {
-        { "lArmBack",  new PartDef(new[] { 44, 52, 4, 12 }, new[] { 60, 52, 4, 12 }, new[] { 4, 17, 4, 10 }, 0, false, 1.0f, false, false) },
-        { "rArmBack",  new PartDef(new[] { 52, 20, 4, 12 }, new[] { 52, 36, 4, 12 }, new[] { 16, 17, 4, 10 }, 0, false, 1.0f, false, false) },
+        { "lArmBack",  new PartDef(new[] { 44, 52, 4, 12 }, new[] { 60, 52, 4, 12 }, new[] { 5, 17, 4, 10 }, 0, false, 1.0f, false, false) },
+        { "rArmBack",  new PartDef(new[] { 52, 20, 4, 12 }, new[] { 52, 36, 4, 12 }, new[] { 15, 17, 4, 10 }, 0, false, 1.0f, false, false) },
         { "lLegBack",  new PartDef(new[] { 28, 52, 4, 12 }, new[] { 12, 52, 4, 12 }, new[] { 7, 27, 5, 6 }, 0, false, 1.0f, false, false) },
         { "rLegBack",  new PartDef(new[] { 12, 20, 4, 12 }, new[] { 12, 36, 4, 12 }, new[] { 12, 27, 5, 6 }, 0, false, 1.0f, false, false) },
         { "bodyBack",  new PartDef(new[] { 32, 20, 8, 12 }, new[] { 32, 36, 8, 12 }, new[] { 7, 17, 10, 10 }, 0, false, 1.0f, false, false) },
@@ -530,6 +530,25 @@ public static class SkinRenderer
         DrawPixel(canvas, w, h, cx, cy + 1, starColor);
     }
 
+    public static void DrawHeart(uint[] canvas, int w, int h, int cx, int cy, uint color = 0xFFFF4081)
+    {
+        // Пиксельное сердечко 5x4
+        DrawPixel(canvas, w, h, cx - 1, cy - 1, color);
+        DrawPixel(canvas, w, h, cx + 1, cy - 1, color);
+
+        DrawPixel(canvas, w, h, cx - 2, cy, color);
+        DrawPixel(canvas, w, h, cx - 1, cy, 0xFFFFFFFF); // Блик
+        DrawPixel(canvas, w, h, cx, cy, color);
+        DrawPixel(canvas, w, h, cx + 1, cy, color);
+        DrawPixel(canvas, w, h, cx + 2, cy, color);
+
+        DrawPixel(canvas, w, h, cx - 1, cy + 1, color);
+        DrawPixel(canvas, w, h, cx, cy + 1, color);
+        DrawPixel(canvas, w, h, cx + 1, cy + 1, color);
+
+        DrawPixel(canvas, w, h, cx, cy + 2, color);
+    }
+
     public static void DrawGoldenApple(uint[] canvas, int w, int h, int cx, int cy)
     {
         // 4x4 золотое яблочко
@@ -803,8 +822,14 @@ public static class SkinRenderer
         {
             Name = "standtall",
             FrameCount = 4,
-            DelaysMs = new[] { 350, 600, 600, 350 },
-            Frames = new[] { sit0, stand0, stand1, sit0 }
+            DelaysMs = new[] { 250, 450, 450, 280 },
+            Frames = new[]
+            {
+                sit0,
+                RenderChibiStretchFrame(skin, 0),
+                RenderChibiStretchFrame(skin, 1),
+                stand0
+            }
         };
 
         // 4. wave (помахать ручкой)
@@ -1171,7 +1196,7 @@ public static class SkinRenderer
             drawX: DESKTOP_X,
             drawY: DESKTOP_SIT_Y,
             headDy: breathY,
-            bodyDy: breathY);
+            bodyDy: 0);
 
         return ToBitmapSource(bmp);
     }
@@ -1188,7 +1213,31 @@ public static class SkinRenderer
             drawX: DESKTOP_X,
             drawY: DESKTOP_STAND_Y,
             headDy: breathY,
-            bodyDy: breathY);
+            bodyDy: 0);
+
+        return ToBitmapSource(bmp);
+    }
+
+    public static BitmapSource RenderChibiStretchFrame(Bitmap skin, int frame)
+    {
+        var stretchParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        int armY = (frame == 1) ? 11 : 13;
+        stretchParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, armY, 3, 10 }, 0, false, SIDE_SHADE, true, false);
+        stretchParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, armY, 4, 10 }, 0, false, 1.0f, false, false);
+        stretchParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, armY, 3, 10 }, 0, false, 1.0f, false, false);
+
+        using var bmp = RenderChibi34ToBitmap(
+            skin,
+            stretchParts,
+            STAND_ORDER,
+            DESKTOP_CELL_W,
+            DESKTOP_CELL_H,
+            drawX: DESKTOP_X,
+            drawY: DESKTOP_STAND_Y,
+            headDy: -1,
+            bodyDy: 0,
+            blush: frame == 1,
+            sleepEyes: frame == 1);
 
         return ToBitmapSource(bmp);
     }
@@ -1729,8 +1778,22 @@ public static class SkinRenderer
             drawX: DESKTOP_X,
             drawY: DESKTOP_SIT_Y,
             headDy: breath,
-            bodyDy: breath,
-            blush: true);
+            bodyDy: 0,
+            blush: true,
+            decorator: (canvas, w, h) =>
+            {
+                if (frame == 0)
+                {
+                    DrawHeart(canvas, w, h, 3, 7, 0xFFFF4081);
+                    DrawHeart(canvas, w, h, 21, 11, 0xFFFF80AB);
+                }
+                else
+                {
+                    DrawHeart(canvas, w, h, 3, 4, 0xFFFF1744);
+                    DrawHeart(canvas, w, h, 21, 7, 0xFFFF4081);
+                    DrawSparkleStar(canvas, w, h, 12, 0, 0xFFFF80AB);
+                }
+            });
 
         return ToBitmapSource(bmp);
     }
@@ -1756,13 +1819,18 @@ public static class SkinRenderer
     public static BitmapSource RenderChibiDragFrame(Bitmap skin, int frame)
     {
         var dragParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
-        int legWiggle = (frame == 1) ? 1 : 0;
+        int rLegKick = (frame == 1) ? -1 : 0;
+        int lLegKick = (frame == 0) ? -1 : 0;
 
         dragParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, 13, 3, 10 }, 0, false, SIDE_SHADE, true, false);
         dragParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, 13, 4, 10 }, 0, false, 1.0f, false, false);
         dragParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 13, 3, 10 }, 0, false, 1.0f, false, false);
-        dragParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9 + legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
-        dragParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14 - legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
+
+        // Болтает ножками вверх-вниз (без разрыва по горизонтали)
+        dragParts["rLegSide"] = new PartDef(new[] { 0, 20, 4, 12 }, new[] { 0, 36, 4, 12 }, new[] { 5, 27 + rLegKick, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+        dragParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9, 27 + rLegKick, 5, 6 }, 0, false, 1.0f, false, false);
+        dragParts["lLegSideHid"] = new PartDef(new[] { 16, 52, 4, 12 }, new[] { 0, 52, 4, 12 }, new[] { 10, 27 + lLegKick, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+        dragParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14, 27 + lLegKick, 5, 6 }, 0, false, 1.0f, false, false);
 
         using var bmp = RenderChibi34ToBitmap(
             skin,

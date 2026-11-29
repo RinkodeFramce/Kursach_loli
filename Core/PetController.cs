@@ -112,6 +112,10 @@ public class PetController
             _view.ShowNotification("🔒 Анимация заблокирована", $"Анимация откроется на {req} уровне дружбы ({AffectionManager.Instance.FriendshipTitle})!");
             return;
         }
+        if (clipName.Equals("love", StringComparison.OrdinalIgnoreCase))
+        {
+            _view.SpawnHeartsBurst();
+        }
         ChangeState(new CustomAnimationState(this, clipName, displayName, repeat));
     }
 

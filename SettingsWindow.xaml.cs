@@ -128,6 +128,13 @@ public partial class SettingsWindow : Window
         SettingsManager.Instance.UpdateRunAtStartup(autoStart);
     }
 
+    private void BtnSetMaxLevel_Click(object sender, RoutedEventArgs e)
+    {
+        AffectionManager.Instance.SetMaxLevel();
+        UpdateStatsDisplay();
+        _mainWindow.ShowNotification("👑 Тестовый режим", "Выдан максимальный 5 уровень дружбы! Все анимации открыты.");
+    }
+
     private void BtnResetProgress_Click(object sender, RoutedEventArgs e)
     {
         var res = System.Windows.MessageBox.Show(

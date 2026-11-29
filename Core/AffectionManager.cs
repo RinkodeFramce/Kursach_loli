@@ -25,7 +25,6 @@ public class AffectionManager
     public static readonly Dictionary<string, (string DisplayName, int RequiredLevel)> AnimationTiers = new(StringComparer.OrdinalIgnoreCase)
     {
         // Уровень 1 (Базовые - доступны сразу)
-        { "sit", ("Сесть (Sit)", 1) },
         { "standtall", ("Потянуться (Stand Tall)", 1) },
         { "wave", ("Помахать ручкой (Wave)", 1) },
         { "sulk", ("Засмущаться (Sulk)", 1) },
@@ -34,7 +33,6 @@ public class AffectionManager
         { "love", ("Любовь / Сердечки (Love)", 1) },
 
         // Уровень 2 (Приятель)
-        { "happysway", ("Покачивание (Happy Sway)", 2) },
         { "joy", ("Порадоваться (Joy)", 2) },
         { "bounce", ("Подпрыгнуть (Bounce)", 2) },
         { "spin", ("Покружиться (Spin)", 2) },
@@ -188,6 +186,15 @@ public class AffectionManager
         Experience = 0;
         Happiness = 75.0;
         _activeTimeAccumulator = 0;
+        SaveStats();
+        StatsChanged?.Invoke();
+    }
+
+    public void SetMaxLevel()
+    {
+        Level = 5;
+        Experience = 0;
+        Happiness = 100.0;
         SaveStats();
         StatsChanged?.Invoke();
     }

@@ -36,7 +36,6 @@
             <MenuItem x:Name="MenuSleepItem" Header="💤 Уложить спать" Click="MenuSleepToggle_Click"/>
             <MenuItem x:Name="MenuAnimations" Header="Анимации">
                 <MenuItem x:Name="MenuLvl1Group" Header="🌸 Уровень 1 (Знакомый)">
-                    <MenuItem Header="Сесть (Sit)" Click="MenuPlayAnim_Click" Tag="sit"/>
                     <MenuItem Header="Потянуться (Stand Tall)" Click="MenuPlayAnim_Click" Tag="standtall"/>
                     <MenuItem Header="Помахать ручкой (Wave)" Click="MenuPlayAnim_Click" Tag="wave"/>
                     <MenuItem Header="Засмущаться (Sulk)" Click="MenuPlayAnim_Click" Tag="sulk"/>
@@ -45,7 +44,6 @@
                     <MenuItem Header="Любовь / Сердечки (Love)" Click="MenuPlayAnim_Click" Tag="love"/>
                 </MenuItem>
                 <MenuItem x:Name="MenuLvl2Group" Header="🌸 Уровень 2 (Приятель)">
-                    <MenuItem Header="Покачивание (Happy Sway)" Click="MenuPlayAnim_Click" Tag="happysway"/>
                     <MenuItem Header="Порадоваться (Joy)" Click="MenuPlayAnim_Click" Tag="joy"/>
                     <MenuItem Header="Подпрыгнуть (Bounce)" Click="MenuPlayAnim_Click" Tag="bounce"/>
                     <MenuItem Header="Покружиться (Spin)" Click="MenuPlayAnim_Click" Tag="spin"/>

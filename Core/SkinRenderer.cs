@@ -1186,7 +1186,7 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiSittingFrame(Bitmap skin, int frame)
     {
-        int breathY = (frame == 1) ? -1 : 0;
+        int breathY = (frame == 1) ? 1 : 0;
         using var bmp = RenderChibi34ToBitmap(
             skin,
             Q_SIT_PARTS,
@@ -1194,8 +1194,8 @@ public static class SkinRenderer
             DESKTOP_CELL_W,
             DESKTOP_CELL_H,
             drawX: DESKTOP_X,
-            drawY: DESKTOP_SIT_Y,
-            headDy: breathY,
+            drawY: DESKTOP_SIT_Y + breathY,
+            headDy: 0,
             bodyDy: 0);
 
         return ToBitmapSource(bmp);
@@ -1203,7 +1203,7 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiStandingFrame(Bitmap skin, int frame)
     {
-        int breathY = (frame == 1) ? -1 : 0;
+        int breathY = (frame == 1) ? 1 : 0;
         using var bmp = RenderChibi34ToBitmap(
             skin,
             Q_STAND_PARTS,
@@ -1211,8 +1211,8 @@ public static class SkinRenderer
             DESKTOP_CELL_W,
             DESKTOP_CELL_H,
             drawX: DESKTOP_X,
-            drawY: DESKTOP_STAND_Y,
-            headDy: breathY,
+            drawY: DESKTOP_STAND_Y + breathY,
+            headDy: 0,
             bodyDy: 0);
 
         return ToBitmapSource(bmp);
@@ -1234,7 +1234,7 @@ public static class SkinRenderer
             DESKTOP_CELL_H,
             drawX: DESKTOP_X,
             drawY: DESKTOP_STAND_Y,
-            headDy: -1,
+            headDy: 0,
             bodyDy: 0,
             blush: frame == 1,
             sleepEyes: frame == 1);
@@ -1363,23 +1363,40 @@ public static class SkinRenderer
     public static BitmapSource RenderChibiDanceFrame(Bitmap skin, int frame)
     {
         int offsetX = (frame == 0 || frame == 1) ? -1 : 1;
-        int headBob = (frame % 2 == 1) ? -1 : 0;
+        int hopY = (frame % 2 == 1) ? -2 : 0;
+
+        var danceParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        if (frame == 0 || frame == 1)
+        {
+            // Левая рука вверх, правая вниз
+            danceParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 13, 3, 10 }, 0, false, 1.0f, false, false);
+            danceParts["rLegSide"] = new PartDef(new[] { 0, 20, 4, 12 }, new[] { 0, 36, 4, 12 }, new[] { 5, 26, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+            danceParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9, 26, 5, 6 }, 0, false, 1.0f, false, false);
+        }
+        else
+        {
+            // Правая рука вверх, левая вниз
+            danceParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, 13, 3, 10 }, 0, false, SIDE_SHADE, true, false);
+            danceParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, 13, 4, 10 }, 0, false, 1.0f, false, false);
+            danceParts["lLegSideHid"] = new PartDef(new[] { 16, 52, 4, 12 }, new[] { 0, 52, 4, 12 }, new[] { 10, 26, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+            danceParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14, 26, 5, 6 }, 0, false, 1.0f, false, false);
+        }
 
         using var bmp = RenderChibi34ToBitmap(
             skin,
-            Q_STAND_PARTS,
+            danceParts,
             STAND_ORDER,
             DESKTOP_CELL_W,
             DESKTOP_CELL_H,
             drawX: DESKTOP_X + offsetX,
-            drawY: DESKTOP_STAND_Y,
-            headDy: headBob,
+            drawY: DESKTOP_STAND_Y + hopY,
+            headDy: 0,
+            bodyDy: 0,
             blush: true,
             decorator: (canvas, w, h) =>
             {
-                // Нотки / искорки танца
-                int noteX = (frame % 2 == 0) ? 3 : 20;
-                DrawSparkleStar(canvas, w, h, noteX, 10, 0xFFFF4081);
+                int noteX = (frame % 2 == 0) ? 2 : 21;
+                DrawSparkleStar(canvas, w, h, noteX, 8, (frame % 2 == 0) ? 0xFFFF4081 : 0xFF00E5FF);
             });
 
         return ToBitmapSource(bmp);
@@ -1392,8 +1409,17 @@ public static class SkinRenderer
 
         if (handsTogether)
         {
-            clapParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 8, 17, 4, 10 }, 0, false, 1.0f, false, false);
-            clapParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 14, 17, 3, 10 }, 0, false, 1.0f, false, false);
+            // Руки вытянуты вперед и сведены перед грудью для хлопка
+            clapParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 6, 17, 3, 8 }, 0, false, SIDE_SHADE, true, false);
+            clapParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 8, 17, 4, 8 }, 0, false, 1.0f, false, false);
+            clapParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 13, 17, 4, 8 }, 0, false, 1.0f, false, false);
+        }
+        else
+        {
+            // Руки широко разведены для замаха
+            clapParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 1, 16, 3, 9 }, 0, false, SIDE_SHADE, true, false);
+            clapParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 3, 16, 4, 9 }, 0, false, 1.0f, false, false);
+            clapParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 20, 16, 4, 9 }, 0, false, 1.0f, false, false);
         }
 
         using var bmp = RenderChibi34ToBitmap(
@@ -1409,7 +1435,9 @@ public static class SkinRenderer
             {
                 if (handsTogether)
                 {
-                    DrawSparkleStar(canvas, w, h, 12, 21, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 12, 20, 0xFFFFD700);
+                    DrawPixel(canvas, w, h, 10, 18, 0xFFFFFFFF);
+                    DrawPixel(canvas, w, h, 14, 18, 0xFFFFFFFF);
                 }
             });
 
@@ -1585,12 +1613,26 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiTotemFrame(Bitmap skin, int frame)
     {
-        int totemY = (frame == 1 || frame == 2) ? 6 : 18; // Поднят над головой
-        int floatDy = (frame == 2) ? -3 : 0;
+        int totemY = (frame == 1 || frame == 2) ? 2 : 16; // Поднят высоко над головой
+        int floatDy = frame switch
+        {
+            1 => -2,
+            2 => -4,
+            3 => -1,
+            _ => 0
+        };
+
+        var totemParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
+        if (frame >= 1)
+        {
+            totemParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, 12, 3, 10 }, 0, false, SIDE_SHADE, true, false);
+            totemParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, 12, 4, 10 }, 0, false, 1.0f, false, false);
+            totemParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 12, 3, 10 }, 0, false, 1.0f, false, false);
+        }
 
         using var bmp = RenderChibi34ToBitmap(
             skin,
-            Q_STAND_PARTS,
+            totemParts,
             STAND_ORDER,
             DESKTOP_CELL_W,
             DESKTOP_CELL_H,
@@ -1602,9 +1644,16 @@ public static class SkinRenderer
                 DrawTotemOfUndying(canvas, w, h, 12, totemY);
                 if (frame >= 1)
                 {
-                    DrawSparkleStar(canvas, w, h, 4, 10, 0xFF00E676);
-                    DrawSparkleStar(canvas, w, h, 20, 10, 0xFFFFD700);
-                    DrawSparkleStar(canvas, w, h, 12, 1, 0xFFFFFF00);
+                    // Магическое золотое и изумрудное кольцо частиц
+                    DrawSparkleStar(canvas, w, h, 2, 8, 0xFF00E676);
+                    DrawSparkleStar(canvas, w, h, 22, 8, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 4, 22, 0xFFFFD700);
+                    DrawSparkleStar(canvas, w, h, 20, 22, 0xFF00E676);
+                    if (frame == 2)
+                    {
+                        DrawPixel(canvas, w, h, 8, 1, 0xFFFFFF00);
+                        DrawPixel(canvas, w, h, 16, 1, 0xFF00E676);
+                    }
                 }
             });
 
@@ -1680,11 +1729,29 @@ public static class SkinRenderer
     public static BitmapSource RenderChibiRainbowGallopFrame(Bitmap skin, int frame)
     {
         int jumpDy = (frame % 2 == 1) ? -2 : 0;
-        int legWiggle = (frame == 0 || frame == 1) ? 2 : -2;
+        bool stepA = (frame == 0 || frame == 1);
 
         var runParts = new Dictionary<string, PartDef>(Q_STAND_PARTS, StringComparer.OrdinalIgnoreCase);
-        runParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9 + legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
-        runParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14 - legWiggle, 27, 5, 6 }, 0, false, 1.0f, false, false);
+
+        // Четкий бег с подъемом ног вверх-вниз (без разрывов) и взмахом рук
+        if (stepA)
+        {
+            runParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, 15, 3, 10 }, 0, false, SIDE_SHADE, true, false);
+            runParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, 15, 4, 10 }, 0, false, 1.0f, false, false);
+            runParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 18, 3, 10 }, 0, false, 1.0f, false, false);
+
+            runParts["rLegSide"] = new PartDef(new[] { 0, 20, 4, 12 }, new[] { 0, 36, 4, 12 }, new[] { 5, 25, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+            runParts["rLegFront"] = new PartDef(new[] { 4, 20, 4, 12 }, new[] { 4, 36, 4, 12 }, new[] { 9, 25, 5, 6 }, 0, false, 1.0f, false, false);
+        }
+        else
+        {
+            runParts["rArmSide"] = new PartDef(new[] { 40, 20, 4, 12 }, new[] { 40, 36, 4, 12 }, new[] { 2, 18, 3, 10 }, 0, false, SIDE_SHADE, true, false);
+            runParts["rArmFront"] = new PartDef(new[] { 44, 20, 4, 12 }, new[] { 44, 36, 4, 12 }, new[] { 5, 18, 4, 10 }, 0, false, 1.0f, false, false);
+            runParts["lArmFront"] = new PartDef(new[] { 36, 52, 4, 12 }, new[] { 52, 52, 4, 12 }, new[] { 19, 15, 3, 10 }, 0, false, 1.0f, false, false);
+
+            runParts["lLegSideHid"] = new PartDef(new[] { 16, 52, 4, 12 }, new[] { 0, 52, 4, 12 }, new[] { 10, 25, 4, 6 }, 0, false, SIDE_SHADE, true, false);
+            runParts["lLegFront"] = new PartDef(new[] { 20, 52, 4, 12 }, new[] { 4, 52, 4, 12 }, new[] { 14, 25, 5, 6 }, 0, false, 1.0f, false, false);
+        }
 
         using var bmp = RenderChibi34ToBitmap(
             skin,
@@ -1694,15 +1761,23 @@ public static class SkinRenderer
             DESKTOP_CELL_H,
             drawX: DESKTOP_X,
             drawY: DESKTOP_STAND_Y + jumpDy,
+            blush: true,
             decorator: (canvas, w, h) =>
             {
-                // Радужный след за ножками
-                uint[] rainbow = { 0xFFFF1744, 0xFFFF9100, 0xFFFFEA00, 0xFF00E676, 0xFF00E5FF, 0xFFD500F9 };
-                int trailX = 3;
-                int trailY = 28;
+                // Плавная горизонтальная радужная лента позади персонажа
+                uint[] rainbow = { 0xFFFF1744, 0xFFFF9100, 0xFFFFEA00, 0xFF00E676, 0xFF00E5FF };
+                int waveShift = (frame % 2 == 0) ? 0 : 1;
                 for (int i = 0; i < rainbow.Length; i++)
                 {
-                    DrawPixel(canvas, w, h, trailX - (i % 3), trailY + (i / 2), rainbow[i]);
+                    int y = 21 + i + waveShift;
+                    for (int x = 0; x <= 4; x++)
+                    {
+                        uint col = rainbow[i];
+                        // Плавное затухание хвоста слева
+                        if (x == 0) col = (col & 0x00FFFFFF) | 0x66000000;
+                        else if (x == 1) col = (col & 0x00FFFFFF) | 0xAA000000;
+                        DrawPixel(canvas, w, h, x, y, col);
+                    }
                 }
             });
 
@@ -1768,7 +1843,7 @@ public static class SkinRenderer
 
     public static BitmapSource RenderChibiLoveFrame(Bitmap skin, int frame)
     {
-        int breath = (frame == 1) ? -1 : 0;
+        int breath = (frame == 1) ? 1 : 0;
         using var bmp = RenderChibi34ToBitmap(
             skin,
             Q_SIT_PARTS,
@@ -1776,8 +1851,8 @@ public static class SkinRenderer
             DESKTOP_CELL_W,
             DESKTOP_CELL_H,
             drawX: DESKTOP_X,
-            drawY: DESKTOP_SIT_Y,
-            headDy: breath,
+            drawY: DESKTOP_SIT_Y + breath,
+            headDy: 0,
             bodyDy: 0,
             blush: true,
             decorator: (canvas, w, h) =>
